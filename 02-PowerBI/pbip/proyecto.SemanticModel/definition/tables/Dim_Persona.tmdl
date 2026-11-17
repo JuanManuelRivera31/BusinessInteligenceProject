@@ -1,0 +1,151 @@
+/// Dimension de personas
+table Dim_Persona
+	lineageTag: 52898d95-4ec9-4bc8-a98e-5b43a9f44ce5
+
+	column persona_key
+		dataType: string
+		isHidden
+		lineageTag: f3204fb4-0290-422b-af79-6c769d96c1f9
+		summarizeBy: none
+		sourceColumn: persona_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column documento
+		dataType: string
+		isHidden
+		lineageTag: c24fad36-4d34-4635-9812-1393fb0946d3
+		summarizeBy: none
+		sourceColumn: documento
+
+		annotation SummarizationSetBy = Automatic
+
+	column nombre
+		dataType: string
+		isHidden
+		lineageTag: ccf5e115-fc9e-4a14-b41c-4501725de16f
+		summarizeBy: none
+		sourceColumn: nombre
+
+		annotation SummarizationSetBy = Automatic
+
+	column sexo
+		dataType: string
+		lineageTag: 2c1e80d9-71cb-4f49-af59-dfc8f60bc3e9
+		summarizeBy: none
+		sourceColumn: sexo
+
+		annotation SummarizationSetBy = Automatic
+
+	column fecha_nacimiento
+		dataType: dateTime
+		isHidden
+		formatString: Long Date
+		lineageTag: f6678404-5482-401a-8bbf-4e38d7933535
+		summarizeBy: none
+		sourceColumn: fecha_nacimiento
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column grupo_etnico
+		dataType: string
+		lineageTag: c1ae48ca-159f-4c35-be00-4c5044ce9819
+		summarizeBy: none
+		sourceColumn: grupo_etnico
+
+		annotation SummarizationSetBy = Automatic
+
+	column victima
+		dataType: string
+		lineageTag: d77cfa60-66e4-4c0f-81b1-3800318448fe
+		summarizeBy: none
+		sourceColumn: victima
+
+		annotation SummarizationSetBy = Automatic
+
+	column eps
+		dataType: string
+		isHidden
+		lineageTag: cfeefe42-8736-479f-88b2-9f9ce10576a8
+		summarizeBy: none
+		sourceColumn: eps
+
+		annotation SummarizationSetBy = Automatic
+
+	column beneficio
+		dataType: string
+		lineageTag: 8092c4b5-74d9-4f0e-a88a-61eedc9c56e8
+		summarizeBy: none
+		sourceColumn: beneficio
+
+		annotation SummarizationSetBy = Automatic
+
+	column discapacidad
+		dataType: string
+		lineageTag: 6c60607a-e80b-468e-b73f-75728c5c2c06
+		summarizeBy: none
+		sourceColumn: discapacidad
+
+		annotation SummarizationSetBy = Automatic
+
+	column comunidad
+		dataType: string
+		lineageTag: f2174c47-34d0-4de6-bdb1-e41c94e639d3
+		summarizeBy: none
+		sourceColumn: comunidad
+
+		annotation SummarizationSetBy = Automatic
+
+	column dependencia
+		dataType: string
+		lineageTag: 3b6d1ec9-457c-4c26-bfcf-7b6298161674
+		summarizeBy: none
+		sourceColumn: dependencia
+
+		annotation SummarizationSetBy = Automatic
+
+	column codigo
+		dataType: string
+		isHidden
+		lineageTag: 48c72f18-9571-43d1-9ad7-f4da706ef6d4
+		summarizeBy: none
+		sourceColumn: codigo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Programa social para mostrar: los vacíos aparecen como "Sin dato".
+	column beneficio_etiqueta =
+			IF (
+			    ISBLANK ( Dim_Persona[beneficio] ) || Dim_Persona[beneficio] = "",
+			    "Sin dato",
+			    Dim_Persona[beneficio]
+			)
+		lineageTag: 7a4f3af7-7a8a-4c8d-9a6a-07f4567c883c
+		summarizeBy: none
+
+	partition Dim_Persona = m
+		mode: import
+		source =
+				let
+				    // ============================================================
+				    // Dim_Persona  (v1.8)
+				    // Una fila por persona. Los atributos se toman del periodo más reciente
+				    // (Slowly Changing Dimension tipo 1).
+				    // v1.8: Table.Buffer antes de Table.Distinct para que se conserve
+				    // de forma determinística la fila del periodo más reciente.
+				    // Requiere: 08_Fact_Limpia
+				    // ============================================================
+				    Origen = #"08_Fact_Limpia",
+				    Filtrado = Table.SelectRows(Origen, each [persona_key] <> null),
+				    Ordenado = Table.Buffer(Table.Sort(Filtrado, {{"periodo", Order.Descending}, {"inscripcion_id", Order.Ascending}})),
+				    Unico = Table.Distinct(Ordenado, {"persona_key"}),
+				    Base = Table.SelectColumns(
+				        Unico,
+				        {"persona_key", "documento", "nombre", "sexo", "fecha_nacimiento", "grupo_etnico", "victima", "eps", "beneficio", "discapacidad", "comunidad", "dependencia", "codigo"}
+				    ),
+				    Resultado = Table.Sort(Base, {{"nombre", Order.Ascending}})
+				in
+				    Resultado
+

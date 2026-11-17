@@ -1,0 +1,532 @@
+cultureInfo es-ES
+
+	linguisticMetadata =
+			{
+			  "Version": "2.0.0",
+			  "Language": "en-US",
+			  "Entities": {
+			    "fact_inscripciones.lectura_panorama": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Lectura Panorama"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.nota_comparabilidad": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Nota Comparabilidad"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.lectura_permanencia": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Lectura Permanencia"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.lectura_oferta": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Lectura Oferta"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.lectura_participantes": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Lectura Participantes"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "eje_periodo.periodo_nombre": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Eje_Periodo",
+			          "ConceptualProperty": "periodo_nombre"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Semestre": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_oferta.disciplina": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Oferta",
+			          "ConceptualProperty": "disciplina"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Disciplina": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_oferta.modalidad": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Oferta",
+			          "ConceptualProperty": "modalidad"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Modalidad": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.inscripciones_serie": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Inscripciones (serie)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Inscripciones": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.personas_serie": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Personas (serie)"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.personas_semestre_anterior_serie": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Personas Semestre Anterior (serie)"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.total_inscripciones": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Total Inscripciones"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Semestre elegido": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Actual": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_ubicacion.procedencia_grupo": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Ubicacion",
+			          "ConceptualProperty": "procedencia_grupo"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.inscripciones_semestre_anterior": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Inscripciones Semestre Anterior"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Semestre anterior": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        },
+			        {
+			          "Anterior": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_oferta.grupo_artistico": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Oferta",
+			          "ConceptualProperty": "grupo_artistico"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Grupo": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.var_inscripciones_vs_semestre_anterior": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "% Var Inscripciones vs Semestre Anterior"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Var.": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.continuidad": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "% Continuidad"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Continuidad": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_persona.comunidad": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Persona",
+			          "ConceptualProperty": "comunidad"
+			        }
+			      },
+			      "State": "Generated"
+			    },
+			    "fact_inscripciones.cambio_participación_facultad_pp": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Cambio Participación Facultad (pp)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Cambio (pp)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.rango_edad": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "rango_edad"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Edad": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.pirámide_hombres": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Pirámide Hombres"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Hombres": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.pirámide_mujeres": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Pirámide Mujeres"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Mujeres": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.personas_protegido": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Personas (protegido)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Personas": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.inscripciones_mapa": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "Inscripciones Mapa"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Inscripciones": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.de_fuera_por_municipio_anterior": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "% de Fuera por Municipio Anterior"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Semestre anterior": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "fact_inscripciones.de_fuera_por_municipio": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Fact_Inscripciones",
+			          "ConceptualProperty": "% de Fuera por Municipio"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Semestre elegido": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_programa.facultad_corta": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Programa",
+			          "ConceptualProperty": "facultad_corta"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Facultad": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_ubicacion.ubicacion_mapa": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Ubicacion",
+			          "ConceptualProperty": "ubicacion_mapa"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Lugar": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "dim_ubicacion.municipio": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Dim_Ubicacion",
+			          "ConceptualProperty": "municipio"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "Municipio": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    }
+			  }
+			}
+		contentType: json
+

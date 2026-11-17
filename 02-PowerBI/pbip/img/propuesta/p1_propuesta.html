@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Propuesta Resumen v3</title>
+<style>
+  :root{
+    --bg:#F2F5F3; --card:#FFFFFF; --line:#E1E8E4;
+    --ink:#17231C; --ink2:#56665D; --muted:#8A9A90;
+    --g950:#0A3A21; --g900:#0E4D2C; --g700:#1E7B45; --g500:#4FA374; --g300:#A8D5BA; --g100:#E5F2EA; --g50:#F3F9F5;
+    --prev:#C5D0CA; --red:#C0392B; --redT:#FBE7E4; --gold:#C98A1B; --goldT:#FBF0D9;
+    --num:'Bahnschrift','DIN','Segoe UI',sans-serif;
+    --txt:'Segoe UI Variable Text','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1280px;height:720px;background:var(--bg);font-family:var(--txt);color:var(--ink);position:relative;overflow:hidden}
+  .abs{position:absolute}
+  .card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(14,77,44,.05),0 6px 16px -8px rgba(14,77,44,.10)}
+  .num{font-family:var(--num)}
+  .t{font-family:var(--num);font-weight:600;font-size:15px;color:var(--ink);letter-spacing:.1px}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ink2);background:var(--g50);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .tag{font-family:'Cascadia Mono',Consolas,monospace;font-size:9.5px;color:var(--g700);background:var(--g100);border-radius:4px;padding:1px 5px;letter-spacing:.2px}
+  .pill{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .down{background:var(--redT);color:var(--red)} .up{background:var(--g100);color:var(--g700)} .neu{background:#EEF2EF;color:#4A5A51}
+  .lg{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);margin-left:12px}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  /* Sidebar */
+  .side{left:0;top:0;width:176px;height:720px;background:var(--g900)}
+  .nav{left:12px;top:144px;width:152px}
+  .nav div{height:34px;margin-bottom:6px;border-radius:9px;display:flex;align-items:center;padding-left:14px;font-family:var(--num);font-size:13.5px;color:rgba(255,255,255,.82)}
+  .nav .on{background:#fff;color:var(--g900);font-weight:600}
+  /* KPI */
+  .kpi{padding:12px 16px 10px;display:flex;flex-direction:column;justify-content:space-between}
+  .kh{display:flex;align-items:center;gap:8px}
+  .ico{width:26px;height:26px;border-radius:8px;background:var(--g100);display:flex;align-items:center;justify-content:center}
+  .kl{font-size:12.5px;font-weight:600;color:var(--ink2);flex:1}
+  .kb{display:flex;align-items:flex-end;justify-content:space-between}
+  .kv{font-family:var(--num);font-weight:600;font-size:40px;line-height:.95;color:var(--g900)}
+  .kf{font-size:11px;color:var(--muted)}
+  /* filters */
+  .seg{display:flex;background:var(--g50);border:1px solid var(--line);border-radius:10px;padding:3px;height:36px}
+  .seg div{flex:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:13px;color:var(--ink2)}
+  .seg .on{background:var(--g900);color:#fff;font-weight:600}
+  .dd{border:1px solid var(--line);border-radius:10px;height:36px;padding:3px 10px 0;position:absolute;background:#fff}
+  .dd small{display:block;font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);line-height:1.1}
+  .dd span{font-size:12.5px;color:var(--ink)}
+  .dd svg{position:absolute;right:9px;top:13px}
+</style>
+</head>
+<body>
+
+<!-- ============ Barra lateral ============ -->
+<div class="abs side"></div>
+<img class="abs" src="../../recursos/logo_uniamazonia_blanco.png" style="left:24px;top:20px;width:128px;height:96px;object-fit:contain">
+<div class="abs" style="left:24px;top:128px;width:128px;height:1px;background:rgba(255,255,255,.25)"></div>
+<div class="abs nav">
+  <div>Inicio</div><div class="on">Resumen</div><div>Disciplinas</div><div>Perfil</div><div>Procedencia</div><div>Permanencia</div><div>Calidad</div>
+</div>
+<div class="abs" style="left:24px;top:672px;width:140px;font-size:10px;line-height:1.35;color:rgba(255,255,255,.7)">Bienestar Universitario<br>Arte y Cultura</div>
+
+<!-- ============ Encabezado (HTML dinámico) ============ -->
+<div class="abs" style="left:188px;top:10px;width:840px">
+  <div class="num" style="font-weight:600;font-size:27px;color:var(--g900);line-height:1.1">Resumen</div>
+  <div style="font-size:13.5px;color:var(--ink2);margin-top:3px"><b style="color:var(--ink)">200 personas</b> en 2025-2 · <b style="color:var(--red)">91 menos</b> que en 2025-1</div>
+</div>
+<div class="abs" style="left:1068px;top:16px;width:200px;height:38px;border-radius:10px;background:var(--g900);color:#fff;display:flex;flex-direction:column;justify-content:center;padding-left:14px">
+  <span style="font-size:9px;letter-spacing:.6px;text-transform:uppercase;opacity:.7">Datos disponibles</span>
+  <span class="num" style="font-size:14px;font-weight:600">2025-1 → 2025-2</span>
+</div>
+
+<!-- ============ Banda de filtros ============ -->
+<div class="card" style="left:188px;top:72px;width:1080px;height:52px"></div>
+<div class="abs seg" style="left:196px;top:80px;width:268px"><div>2025-1</div><div class="on">Último semestre</div></div>
+<div class="dd" style="left:476px;top:80px;width:170px"><small>Disciplina</small><span>Todas</span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="#56665D" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
+<div class="dd" style="left:654px;top:80px;width:170px"><small>Modalidad</small><span>Todas</span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="#56665D" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
+<div class="dd" style="left:832px;top:80px;width:170px"><small>Estamento</small><span>Todos</span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="#56665D" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
+<div class="dd" style="left:1010px;top:80px;width:170px"><small>Facultad</small><span>Todas</span><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" stroke="#56665D" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
+<div class="abs" title="Limpiar filtros" style="left:1192px;top:80px;width:68px;height:36px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;color:var(--g700);font-weight:600">
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2.5v3.5H6"/></svg>Limpiar
+</div>
+
+<!-- ============ KPI (un visual HTML) ============ -->
+<!-- 1 Personas -->
+<div class="card kpi" style="left:188px;top:136px;width:261px;height:112px">
+  <div class="kh"><div class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.7-2.7 2.8-4.1 5.2-4.1s4.5 1.4 5.2 4.1"/></svg></div><span class="kl">Personas</span><span class="pill down">▼ 31,3 %</span></div>
+  <div class="kb"><span class="kv">200</span>
+    <svg width="60" height="40" viewBox="0 0 60 40"><rect x="10" y="2" width="16" height="28" rx="3" fill="#C5D0CA"/><rect x="34" y="11" width="16" height="19" rx="3" fill="#1E7B45"/><text x="18" y="39" font-size="8.5" fill="#8A9A90" text-anchor="middle" font-family="Segoe UI">25-1</text><text x="42" y="39" font-size="8.5" fill="#56665D" text-anchor="middle" font-family="Segoe UI" font-weight="600">25-2</text></svg>
+  </div>
+  <div class="kf">291 en 2025-1</div>
+</div>
+<!-- 2 Inscripciones -->
+<div class="card kpi" style="left:461px;top:136px;width:261px;height:112px">
+  <div class="kh"><div class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="2.5" width="10" height="11.5" rx="2"/><path d="M6 6.5h4M6 9.5h4"/></svg></div><span class="kl">Inscripciones</span><span class="pill down">▼ 28,2 %</span></div>
+  <div class="kb"><span class="kv">221</span>
+    <svg width="60" height="40" viewBox="0 0 60 40"><rect x="10" y="2" width="16" height="28" rx="3" fill="#C5D0CA"/><rect x="34" y="10" width="16" height="20" rx="3" fill="#1E7B45"/><text x="18" y="39" font-size="8.5" fill="#8A9A90" text-anchor="middle" font-family="Segoe UI">25-1</text><text x="42" y="39" font-size="8.5" fill="#56665D" text-anchor="middle" font-family="Segoe UI" font-weight="600">25-2</text></svg>
+  </div>
+  <div class="kf">308 en 2025-1 · 1,11 por persona</div>
+</div>
+<!-- 3 Acumulado -->
+<div class="card kpi" style="left:734px;top:136px;width:261px;height:112px">
+  <div class="kh"><div class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 7h11M5.5 2v3M10.5 2v3"/></svg></div><span class="kl">Acumulado 2025</span><span class="tag">DATESYTD</span></div>
+  <div class="kb"><span class="kv">399</span>
+    <svg width="60" height="40" viewBox="0 0 60 40"><rect x="10" y="8" width="16" height="22" rx="3" fill="#A8D5BA"/><rect x="34" y="0" width="16" height="30" rx="3" fill="#1E7B45"/><text x="18" y="39" font-size="8.5" fill="#8A9A90" text-anchor="middle" font-family="Segoe UI">25-1</text><text x="42" y="39" font-size="8.5" fill="#56665D" text-anchor="middle" font-family="Segoe UI" font-weight="600">25-2</text></svg>
+  </div>
+  <div class="kf">personas distintas · 529 inscripciones</div>
+</div>
+<!-- 4 Continuidad -->
+<div class="card kpi" style="left:1007px;top:136px;width:261px;height:112px">
+  <div class="kh"><div class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#1E7B45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5a5 5 0 0 1 8.6-3.2L13 5.7"/><path d="M13 2.5v3.2H9.8"/><path d="M13 8.5a5 5 0 0 1-8.6 3.2L3 10.3"/><path d="M3 13.5v-3.2h3.2"/></svg></div><span class="kl">Continuidad</span><span class="pill neu">92 de 291</span></div>
+  <div class="kb"><span class="kv">31,6<span style="font-size:24px"> %</span></span>
+    <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" fill="none" stroke="#E5F2EA" stroke-width="7"/><circle cx="22" cy="22" r="17" fill="none" stroke="#1E7B45" stroke-width="7" stroke-linecap="round" stroke-dasharray="34 107" transform="rotate(-90 22 22)"/></svg>
+  </div>
+  <div class="kf">volvieron de 2025-1</div>
+</div>
+
+<!-- ============ Fila 1 ============ -->
+<!-- A · Disciplinas (nativo: barras agrupadas) -->
+<div class="card" style="left:188px;top:260px;width:532px;height:220px">
+  <div class="abs" style="left:16px;top:12px;right:16px;display:flex;align-items:center"><span class="t" style="flex:1">Inscripciones por disciplina</span><span class="lg"><i class="sw" style="background:#C5D0CA"></i>2025-1</span><span class="lg"><i class="sw" style="background:#1E7B45"></i>2025-2</span></div>
+  <svg class="abs" style="left:0;top:44px" width="532" height="170" viewBox="0 0 532 170" font-family="Segoe UI">
+    <g font-size="11.5" fill="#17231C" text-anchor="end">
+      <text x="134" y="22">Música</text><text x="134" y="54">Danza Folclórica</text><text x="134" y="86">Salsa y Bachata</text><text x="134" y="118">Teatro</text><text x="134" y="150">Danza Urbana</text>
+    </g>
+    <line x1="144" y1="2" x2="144" y2="164" stroke="#E1E8E4"/>
+    <!-- prev (gris) arriba, actual (verde) abajo; escala 3,0 px por inscripción -->
+    <g fill="#C5D0CA"><rect x="144" y="6" width="345" height="9" rx="3"/><rect x="144" y="38" width="216" height="9" rx="3"/><rect x="144" y="70" width="153" height="9" rx="3"/><rect x="144" y="102" width="48" height="9" rx="3"/><rect x="144" y="134" width="162" height="9" rx="3"/></g>
+    <g fill="#1E7B45"><rect x="144" y="17" width="267" height="11" rx="3"/><rect x="144" y="49" width="174" height="11" rx="3"/><rect x="144" y="81" width="162" height="11" rx="3"/><rect x="144" y="113" width="60" height="11" rx="3"/></g>
+    <g font-size="10" fill="#8A9A90"><text x="494" y="14">115</text><text x="365" y="46">72</text><text x="302" y="78">51</text><text x="197" y="110">16</text><text x="311" y="142">54</text></g>
+    <g font-size="11" font-weight="700" fill="#0E4D2C"><text x="416" y="27">89</text><text x="323" y="59">58</text><text x="311" y="91">54</text><text x="209" y="123">20</text></g>
+    <text x="150" y="155" font-size="10.5" fill="#8A9A90" font-style="italic">sin datos en 2025-2</text>
+  </svg>
+</div>
+
+<!-- B · Inteligencia de tiempo (HTML) -->
+<div class="card" style="left:732px;top:260px;width:536px;height:220px">
+  <div class="abs" style="left:16px;top:12px;right:16px;display:flex;align-items:center"><span class="t" style="flex:1">Inscripciones en el tiempo</span><span class="lg"><i class="sw" style="background:#1E7B45"></i>Semestre</span><span class="lg"><i style="width:14px;height:2px;background:#C98A1B;display:inline-block"></i>Acumulado del año</span></div>
+  <svg class="abs" style="left:12px;top:44px" width="300" height="168" viewBox="0 0 300 168" font-family="Segoe UI">
+    <line x1="8" y1="140" x2="292" y2="140" stroke="#E1E8E4"/>
+    <rect x="50" y="83" width="46" height="57" rx="4" fill="#A8D5BA"/>
+    <rect x="196" y="99" width="46" height="41" rx="4" fill="#1E7B45"/>
+    <text x="73" y="101" font-size="12" font-weight="700" fill="#0E4D2C" text-anchor="middle" font-family="Bahnschrift">308</text>
+    <text x="219" y="117" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="Bahnschrift">221</text>
+    <polyline points="73,83 219,42" fill="none" stroke="#C98A1B" stroke-width="2"/>
+    <circle cx="73" cy="83" r="4.5" fill="#C98A1B" stroke="#fff" stroke-width="2"/>
+    <circle cx="219" cy="42" r="4.5" fill="#C98A1B" stroke="#fff" stroke-width="2"/>
+    <text x="219" y="30" font-size="12.5" font-weight="700" fill="#8A5A0B" text-anchor="middle" font-family="Bahnschrift">529</text>
+    <text x="73" y="157" font-size="11" fill="#8A9A90" text-anchor="middle">2025-1</text>
+    <text x="219" y="157" font-size="11" fill="#17231C" font-weight="600" text-anchor="middle">2025-2</text>
+  </svg>
+  <div class="abs" style="left:326px;top:50px;width:194px;display:flex;flex-direction:column;gap:12px">
+    <div style="border-left:3px solid var(--red);padding-left:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;color:var(--ink2)">vs semestre anterior</span><span class="num" style="font-size:19px;font-weight:600;color:var(--red)">−28,2 %</span></div>
+      <span class="tag">DATEADD −6 meses</span>
+    </div>
+    <div style="border-left:3px solid var(--gold);padding-left:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;color:var(--ink2)">Acumulado del año</span><span class="num" style="font-size:19px;font-weight:600;color:var(--ink)">529</span></div>
+      <span class="tag">TOTALYTD</span>
+    </div>
+    <div style="border-left:3px dashed var(--prev);padding-left:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;color:var(--ink2)">vs 2024-2</span><span class="num" style="font-size:19px;font-weight:600;color:var(--muted)">—</span></div>
+      <span class="tag" style="color:#8A9A90;background:#F1F3F2">SAMEPERIODLASTYEAR</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Fila 2 ============ -->
+<!-- C · Procedencia (HTML) -->
+<div class="card" style="left:188px;top:492px;width:352px;height:216px">
+  <div class="abs" style="left:16px;top:12px;right:16px;display:flex;align-items:center"><span class="t" style="flex:1">¿De dónde vienen?</span><span class="chip">n = 221</span></div>
+  <div class="abs" style="left:16px;top:44px;display:flex;align-items:baseline;gap:8px"><span class="num" style="font-size:34px;font-weight:600;color:var(--g900);line-height:1">75 %</span><span style="font-size:12.5px;color:var(--ink2)">de Florencia</span></div>
+  <div class="abs" style="left:16px;top:92px;width:320px;height:14px;display:flex;gap:2px">
+    <div style="width:239px;background:#0E4D2C;border-radius:4px 0 0 4px"></div><div style="width:27px;background:#4FA374"></div><div style="width:50px;background:#A8D5BA;border-radius:0 4px 4px 0"></div>
+  </div>
+  <div class="abs" style="left:16px;top:120px;width:320px;font-size:12px;color:var(--ink2);line-height:26px">
+    <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #EEF2EF"><i class="sw" style="background:#0E4D2C"></i><span style="flex:1">Florencia</span><b class="num" style="color:var(--ink);font-size:13px">166</b><span style="width:38px;text-align:right">75 %</span></div>
+    <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #EEF2EF"><i class="sw" style="background:#4FA374"></i><span style="flex:1">Resto del Caquetá</span><b class="num" style="color:var(--ink);font-size:13px">19</b><span style="width:38px;text-align:right">9 %</span></div>
+    <div style="display:flex;align-items:center;gap:8px"><i class="sw" style="background:#A8D5BA"></i><span style="flex:1">Fuera del Caquetá</span><b class="num" style="color:var(--ink);font-size:13px">36</b><span style="width:38px;text-align:right">16 %</span></div>
+  </div>
+</div>
+
+<!-- D · Modalidad (nativo: barras 100 %) -->
+<div class="card" style="left:552px;top:492px;width:352px;height:216px">
+  <div class="abs" style="left:16px;top:12px;right:16px;display:flex;align-items:center"><span class="t" style="flex:1">Modalidad</span><span class="chip">% de inscripciones</span></div>
+  <div class="abs" style="left:16px;top:44px;display:flex"><span class="lg" style="margin-left:0"><i class="sw" style="background:#1E7B45"></i>Formación</span><span class="lg"><i class="sw" style="background:#0A3A21"></i>Representativo</span><span class="lg"><i class="sw" style="background:#A8D5BA"></i>Extensión</span></div>
+  <svg class="abs" style="left:0;top:76px" width="352" height="130" viewBox="0 0 352 130" font-family="Segoe UI">
+    <text x="16" y="31" font-size="11.5" fill="#8A9A90">2025-1</text>
+    <rect x="66" y="12" width="168" height="28" rx="4" fill="#1E7B45"/><rect x="236" y="12" width="94" height="28" fill="#0A3A21"/><rect x="332" y="12" width="4" height="28" rx="1" fill="#A8D5BA"/>
+    <text x="150" y="31" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">64 %</text><text x="283" y="31" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">36 %</text>
+    <text x="16" y="85" font-size="11.5" fill="#17231C" font-weight="600">2025-2</text>
+    <rect x="66" y="66" width="178" height="28" rx="4" fill="#1E7B45"/><rect x="246" y="66" width="84" height="28" fill="#0A3A21"/><rect x="332" y="66" width="4" height="28" rx="1" fill="#A8D5BA"/>
+    <text x="155" y="85" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">68 %</text><text x="288" y="85" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">31 %</text>
+    <line x1="66" y1="4" x2="66" y2="104" stroke="#E1E8E4"/>
+  </svg>
+</div>
+
+<!-- E · Flujo de personas (HTML) -->
+<div class="card" style="left:916px;top:492px;width:352px;height:216px">
+  <div class="abs" style="left:16px;top:12px;right:16px;display:flex;align-items:center"><span class="t" style="flex:1">¿Quiénes volvieron?</span><span class="chip">personas</span></div>
+  <div class="abs" style="left:16px;top:44px;display:flex"><span class="lg" style="margin-left:0"><i class="sw" style="background:#1E7B45"></i>Volvieron</span><span class="lg"><i class="sw" style="background:#C5D0CA"></i>No volvieron</span><span class="lg"><i class="sw" style="background:#C98A1B"></i>Nuevas</span></div>
+  <svg class="abs" style="left:0;top:76px" width="352" height="130" viewBox="0 0 352 130" font-family="Segoe UI">
+    <text x="16" y="31" font-size="11.5" fill="#8A9A90">2025-1</text>
+    <rect x="66" y="12" width="84" height="28" rx="4" fill="#1E7B45"/><rect x="152" y="12" width="182" height="28" rx="4" fill="#C5D0CA"/>
+    <text x="108" y="31" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">92</text>
+    <text x="243" y="31" font-size="12" font-weight="700" fill="#4A5A51" text-anchor="middle" font-family="Bahnschrift">199</text>
+    <line x1="151" y1="40" x2="151" y2="66" stroke="#1E7B45" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <text x="16" y="85" font-size="11.5" fill="#17231C" font-weight="600">2025-2</text>
+    <rect x="66" y="66" width="84" height="28" rx="4" fill="#1E7B45"/><rect x="152" y="66" width="100" height="28" rx="4" fill="#C98A1B"/>
+    <text x="108" y="85" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">92</text>
+    <text x="202" y="85" font-size="12" font-weight="700" fill="#fff" text-anchor="middle" font-family="Bahnschrift">108</text>
+    <text x="260" y="85" font-size="12" fill="#56665D" font-family="Bahnschrift">= 200</text>
+    <line x1="66" y1="4" x2="66" y2="104" stroke="#E1E8E4"/>
+  </svg>
+</div>
+
+</body>
+</html>

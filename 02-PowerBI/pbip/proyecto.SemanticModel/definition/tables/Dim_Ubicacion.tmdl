@@ -1,0 +1,109 @@
+/// Dimension de ubicacion
+table Dim_Ubicacion
+	lineageTag: 8fe552f6-f269-47ef-8ae4-8ded1040b4b5
+
+	column ubicacion_key
+		dataType: string
+		isHidden
+		lineageTag: 9491fca9-c23a-4b79-89c5-5d0ac212e7e9
+		sourceColumn: ubicacion_key
+
+	column municipio
+		dataType: string
+		lineageTag: 0840d37c-f64d-484e-9f71-b6ba886df75d
+		dataCategory: City
+		sourceColumn: municipio
+
+	column departamento
+		dataType: string
+		lineageTag: 982f16c3-0ed9-4c4c-8aaf-71050226814d
+		dataCategory: StateOrProvince
+		sourceColumn: departamento
+
+	/// Departamento agrupado para el dashboard: Caquetá, Huila y Otros departamentos.
+	column departamento_grupo =
+			IF (
+			    Dim_Ubicacion[departamento] IN { "Caquetá", "Huila" },
+			    Dim_Ubicacion[departamento],
+			    "Otros departamentos"
+			)
+		dataType: string
+		lineageTag: fbf2fa14-2dbf-4841-aa3c-68061a49bf23
+		summarizeBy: none
+
+	/// Orden de procedencia_grupo (1 Florencia, 2 Resto del Caquetá, 3 Fuera del Caquetá, 4 Por confirmar).
+	column procedencia_orden =
+			SWITCH (
+			    TRUE (),
+			    ISBLANK ( Dim_Ubicacion[departamento] ) || Dim_Ubicacion[departamento] = "Por confirmar", 4,
+			    Dim_Ubicacion[municipio] = "Florencia" && Dim_Ubicacion[departamento] = "Caquetá", 1,
+			    Dim_Ubicacion[departamento] = "Caquetá", 2,
+			    3
+			)
+		isHidden
+		formatString: 0
+		lineageTag: 0e5f7c08-68df-4b12-90f5-4cf277fd0d8c
+		summarizeBy: none
+
+	/// Verdadero si el registro tiene un municipio real. Falso para registros de solo departamento ("Caquetá (departamento)") o por confirmar. Definición estricta de procedencia (v2.0).
+	column es_municipio =
+			NOT (
+			    ISBLANK ( Dim_Ubicacion[municipio] )
+			        || CONTAINSSTRING ( Dim_Ubicacion[municipio], "(departamento)" )
+			        || CONTAINSSTRING ( Dim_Ubicacion[municipio], "(por confirmar)" )
+			        || Dim_Ubicacion[departamento] = "Por confirmar"
+			)
+		isHidden
+		lineageTag: 471ff4db-5270-4d51-8690-d5cdd7497e1a
+		summarizeBy: none
+
+	/// Procedencia agrupada: Florencia, Resto del Caquetá, Fuera del Caquetá y Por confirmar (departamento sin confirmar). Definición estricta (v2.0).
+	column procedencia_grupo =
+			SWITCH (
+			    Dim_Ubicacion[procedencia_orden],
+			    1, "Florencia",
+			    2, "Resto del Caquetá",
+			    3, "Fuera del Caquetá",
+			    "Por confirmar"
+			)
+		lineageTag: 9f4187c8-4f63-491c-8abb-3114a492e47d
+		summarizeBy: none
+		sortByColumn: procedencia_orden
+
+	/// Lugar para el mapa: "municipio, departamento, Colombia". Vacío para registros de solo departamento o por confirmar, que no se dibujan.
+	column ubicacion_mapa =
+			IF (
+			    Dim_Ubicacion[es_municipio],
+			    Dim_Ubicacion[municipio] & ", " & Dim_Ubicacion[departamento] & ", Colombia"
+			)
+		lineageTag: 2fd70b26-09f6-43e9-b287-716da42bddf2
+		dataCategory: Place
+		summarizeBy: none
+
+	partition Dim_Ubicacion = m
+		mode: import
+		source =
+				let
+				    Origen = #"08_Fact_Limpia",
+				    fnKeyPart = (v as nullable any) as text => if v = null then "" else Text.Upper(Text.Trim(Text.From(v))),
+				    Base = Table.SelectColumns(Origen, {"municipio", "departamento"}),
+				    ConClave = Table.AddColumn(
+				        Base,
+				        "ubicacion_key",
+				        each Text.Combine(
+				            {
+				                fnKeyPart([municipio]),
+				                fnKeyPart([departamento])
+				            },
+				            "|"
+				        ),
+				        type text
+				    ),
+				    Unico = Table.Distinct(ConClave, {"ubicacion_key"}),
+				    Resultado = Table.Sort(
+				        Table.ReorderColumns(Unico, {"ubicacion_key", "municipio", "departamento"}),
+				        {{"municipio", Order.Ascending}, {"departamento", Order.Ascending}}
+				    )
+				in
+				    Resultado
+

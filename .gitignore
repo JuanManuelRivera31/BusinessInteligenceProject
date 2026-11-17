@@ -1,2 +1,12 @@
 ﻿.claude/
 .mcp.json
+
+# Power BI local/cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Backups y temporales
+02-PowerBI/pbip_backup_*/
+02-PowerBI/proyecto_backup_*.pbix
+__pycache__/
+*.old

@@ -1,0 +1,47 @@
+table Param_VerPor
+	lineageTag: 6fc119e0-1ff3-49ff-9b52-dc300d019b2a
+
+	column 'Param_VerPor Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4aaaaabf-b9e1-4fdb-8178-5823c35fb94a
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	column 'Param_VerPor Fields'
+		dataType: string
+		isHidden
+		lineageTag: 2eadbc1a-9e89-445b-8c9a-0cc8976ae9dc
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Param_VerPor Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column Param_VerPor
+		dataType: string
+		lineageTag: 35a0ad50-88d7-4761-a649-357050bc0777
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Param_VerPor Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Param_VerPor Fields'
+
+	partition Param_VerPor = calculated
+		mode: import
+		source =
+				{
+				    ("Facultad", NAMEOF('Dim_Programa'[facultad_corta]), 0),
+				    ("Sexo", NAMEOF('Dim_Persona'[sexo]), 1),
+				    ("Rango de edad", NAMEOF('Fact_Inscripciones'[rango_edad]), 2),
+				    ("Estamento", NAMEOF('Dim_Persona'[comunidad]), 3),
+				    ("Programa social", NAMEOF('Dim_Persona'[beneficio_etiqueta]), 4),
+				    ("Etnia", NAMEOF('Dim_Persona'[grupo_etnico]), 5)
+				}
+

@@ -1,0 +1,100 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 1825.7777235243054,
+        "y": 243.55555216471353
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 2177.7244167821027,
+            "y": 531.07830221839833
+          },
+          "nodeIndex": "Dim_Oferta",
+          "nodeLineageTag": "558107bb-17d9-46d2-8392-28356dd533bc",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2038,
+            "y": 66.508329191929988
+          },
+          "nodeIndex": "Dim_Persona",
+          "nodeLineageTag": "52898d95-4ec9-4bc8-a98e-5b43a9f44ce5",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2325.1037496945469,
+            "y": -50
+          },
+          "nodeIndex": "Dim_Programa",
+          "nodeLineageTag": "308a0fea-6b63-4e32-a90a-ba8690609f1a",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2719.99311674257,
+            "y": 311.75132502522956
+          },
+          "nodeIndex": "Dim_Ubicacion",
+          "nodeLineageTag": "8fe552f6-f269-47ef-8ae4-8ded1040b4b5",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2434.2134000786305,
+            "y": 177.76830150917442
+          },
+          "nodeIndex": "Fact_Inscripciones",
+          "nodeLineageTag": "c45dbab2-7999-4ac1-b26e-9e94ded3b8e8",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2544.3423230917761,
+            "y": 682.53915110919911
+          },
+          "nodeIndex": "Dim_Calendario",
+          "nodeLineageTag": "23323199-2514-4a6d-b65c-3a6e2563fc1a",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas las tablas",
+      "zoomValue": 90,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas las tablas",
+  "defaultDiagram": "Todas las tablas"
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
+  "pageOrder": [
+    "p0_portada",
+    "p1_resumen",
+    "p2_disciplinas",
+    "p3_perfil",
+    "p4_procedencia",
+    "p5_permanencia",
+    "p6_calidad",
+    "tt_disciplina"
+  ],
+  "activePageName": "p2_disciplinas"
+}

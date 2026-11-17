@@ -1,0 +1,172 @@
+/// Dimension de disciplina, grupo y proceso
+table Dim_Oferta
+	lineageTag: 558107bb-17d9-46d2-8392-28356dd533bc
+
+	column oferta_key
+		dataType: string
+		isHidden
+		lineageTag: 324f308f-3037-4716-a0ca-8da787b8e005
+		sourceColumn: oferta_key
+
+	column disciplina
+		dataType: string
+		lineageTag: 08de2dab-e7df-4d8e-9a90-789b0ef703c0
+		sourceColumn: disciplina
+		sortByColumn: disciplina_orden
+
+	column grupo
+		dataType: string
+		isHidden
+		lineageTag: 7c973c49-f5f2-4bb1-9aad-244c903bdce2
+		sourceColumn: grupo
+
+	column proceso
+		dataType: string
+		lineageTag: 3158dbcf-2ade-43cb-af7e-3ad1b7452aa7
+		sourceColumn: proceso
+
+	column publico
+		dataType: string
+		lineageTag: 0fea07ee-87b7-4905-93c7-c76813d58b44
+		sourceColumn: publico
+
+	column grupo_artistico
+		dataType: string
+		lineageTag: fe36b999-a97d-407f-b1be-11158bcb11aa
+		sourceColumn: grupo_artistico
+		sortByColumn: grupo_orden
+
+	column disciplina_orden
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b8716736-a3cc-473c-8811-bebcd5c148b4
+		summarizeBy: none
+		sourceColumn: disciplina_orden
+
+	column modalidad
+		dataType: string
+		lineageTag: 71403c88-a7d2-415b-a233-32e155c570f7
+		summarizeBy: none
+		sourceColumn: modalidad
+		sortByColumn: modalidad_orden
+
+	column modalidad_orden
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e8ddf003-f8bf-41f6-b139-7275d2fc377b
+		summarizeBy: none
+		sourceColumn: modalidad_orden
+
+	column grupo_orden
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 41488800-44d9-4f36-87b3-35674b67d932
+		summarizeBy: none
+		sourceColumn: grupo_orden
+
+	partition Dim_Oferta = m
+		mode: import
+		source =
+				let
+				    // ============================================================
+				    // Dim_Oferta  (v1.8)
+				    // Oferta artística: disciplina, modalidad, proceso, grupo artístico, público.
+				    // La llave oferta_key se calcula igual que en Fact_Inscripciones (no cambiar).
+				    // Nuevo en v1.8: modalidad, modalidad_orden, disciplina_orden y grupo_orden.
+				    // El orden sale de la hoja "grupos" de catalogos.xlsx.
+				    // Requiere: 08_Fact_Limpia y RutaCatalogos
+				    // ============================================================
+				    Origen = #"08_Fact_Limpia",
+				    fnKeyPart = (v as nullable any) as text => if v = null then "" else Text.Upper(Text.Trim(Text.From(v))),
+				
+				    Base = Table.SelectColumns(Origen, {"disciplina", "grupo", "proceso", "publico", "grupo_artistico"}),
+				    ConClave = Table.AddColumn(
+				        Base,
+				        "oferta_key",
+				        each Text.Combine(
+				            {
+				                fnKeyPart([disciplina]),
+				                fnKeyPart([grupo]),
+				                fnKeyPart([proceso]),
+				                fnKeyPart([publico]),
+				                fnKeyPart([grupo_artistico])
+				            },
+				            "|"
+				        ),
+				        type text
+				    ),
+				    Unico = Table.Distinct(ConClave, {"oferta_key"}),
+				
+				    // ---- Modalidad: agrupa los procesos ----
+				    ConModalidad = Table.AddColumn(
+				        Unico,
+				        "modalidad",
+				        each
+				            if [proceso] = "Formación" or [proceso] = "Semillero" then "Formación"
+				            else if [proceso] = "Planta" or [proceso] = "Representativo" then "Representativo"
+				            else if [proceso] = "Extensión" then "Extensión"
+				            else "Otro",
+				        type text
+				    ),
+				    ConModalidadOrden = Table.AddColumn(
+				        ConModalidad,
+				        "modalidad_orden",
+				        each
+				            if [modalidad] = "Formación" then 1
+				            else if [modalidad] = "Representativo" then 2
+				            else if [modalidad] = "Extensión" then 3
+				            else 9,
+				        Int64.Type
+				    ),
+				
+				    // ---- Orden de visualización desde catalogos.xlsx (hoja grupos) ----
+				    Catalogo = Excel.Workbook(File.Contents(RutaCatalogos), null, true),
+				    Grupos = Table.PromoteHeaders(Catalogo{[Item = "grupos", Kind = "Sheet"]}[Data], [PromoteAllScalars = true]),
+				    GruposBase = Table.TransformColumnTypes(
+				        Table.SelectRows(Table.SelectColumns(Grupos, {"disciplina", "grupo", "orden"}), each [grupo] <> null),
+				        {{"orden", Int64.Type}}
+				    ),
+				    GruposClaves = Table.AddColumn(
+				        Table.AddColumn(GruposBase, "_g", each fnKeyPart([grupo]), type text),
+				        "_d", each fnKeyPart([disciplina]), type text
+				    ),
+				    OrdenGrupo = Table.Group(GruposClaves, {"_g"}, {{"grupo_orden", each List.Min([orden]), Int64.Type}}),
+				    OrdenDisciplina = Table.Group(GruposClaves, {"_d"}, {{"disciplina_orden", each List.Min([orden]), Int64.Type}}),
+				
+				    ConClavesAux = Table.AddColumn(
+				        Table.AddColumn(ConModalidadOrden, "_g", each fnKeyPart([grupo_artistico]), type text),
+				        "_d", each fnKeyPart([disciplina]), type text
+				    ),
+				    ConOrdenGrupo = Table.ExpandTableColumn(
+				        Table.NestedJoin(ConClavesAux, {"_g"}, OrdenGrupo, {"_g"}, "og", JoinKind.LeftOuter),
+				        "og", {"grupo_orden"}
+				    ),
+				    ConOrdenDisciplina = Table.ExpandTableColumn(
+				        Table.NestedJoin(ConOrdenGrupo, {"_d"}, OrdenDisciplina, {"_d"}, "od", JoinKind.LeftOuter),
+				        "od", {"disciplina_orden"}
+				    ),
+				    SinAux = Table.RemoveColumns(ConOrdenDisciplina, {"_g", "_d"}),
+				
+				    // Valores sin catálogo van al final (999) y quedan visibles para corregir el catálogo
+				    ConDefault = Table.TransformColumns(
+				        SinAux,
+				        {
+				            {"grupo_orden", each if _ = null then 999 else _, Int64.Type},
+				            {"disciplina_orden", each if _ = null then 999 else _, Int64.Type}
+				        }
+				    ),
+				
+				    Resultado = Table.Sort(
+				        Table.ReorderColumns(
+				            ConDefault,
+				            {"oferta_key", "disciplina", "disciplina_orden", "modalidad", "modalidad_orden", "proceso",
+				             "grupo_artistico", "grupo_orden", "publico", "grupo"}
+				        ),
+				        {{"disciplina_orden", Order.Ascending}, {"grupo_orden", Order.Ascending}, {"proceso", Order.Ascending}}
+				    )
+				in
+				    Resultado
+
