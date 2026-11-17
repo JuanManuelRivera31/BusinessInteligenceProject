@@ -1,0 +1,62 @@
+MEASURE Fact_Inscripciones[SVG Ícono Ubicación] = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M8 14s-4.5-4.2-4.5-7.5a4.5 4.5 0 0 1 9 0C12.5 9.8 8 14 8 14z'/><circle cx='8' cy='6.5' r='1.6'/></svg>"
+MEASURE Fact_Inscripciones[SVG Ícono Mapa] = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M2 4l4-1.5 4 1.5 4-1.5v9.5l-4 1.5-4-1.5-4 1.5z'/><path d='M6 2.5v9.5M10 4v9.5'/></svg>"
+
+MEASURE Fact_Inscripciones[HTML Encabezado Procedencia] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR per = [Periodo Seleccionado]
+    VAR I = [Total Inscripciones]
+    VAR b = "<b style='color:#17231C;font-weight:600'>"
+    VAR l2 =
+        IF (
+            ISBLANK ( I ),
+            "Sin registros para esta selección",
+            b & FORMAT ( [% Fuera de Florencia], "0 %" ) & " viene de fuera de Florencia</b> · " & b & FORMAT ( COALESCE ( [% Fuera del Caquetá], 0 ), "0 %" ) & "</b> de fuera del Caquetá · "
+                & b & FORMAT ( COALESCE ( [Municipios Distintos], 0 ), "#,0" ) & " municipios</b>" & IF ( uno, " en " & per, " en todos los semestres" )
+        )
+    RETURN
+        "<div style='height:100%;box-sizing:border-box;padding-top:2px;font-family:Segoe UI,sans-serif;overflow:hidden'>"
+            & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600;font-size:27px;color:#0E4D2C;line-height:1.15;white-space:nowrap'>Procedencia</div>"
+            & "<div style='font-size:13.5px;color:#56665D;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & l2 & "</div></div>"
+
+MEASURE Fact_Inscripciones[HTML KPI Procedencia] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR per = [Periodo Seleccionado]
+    VAR ant = [Periodo Anterior]
+    VAR hayAnt = uno && NOT ISBLANK ( ant )
+    VAR i = [Total Inscripciones]
+    VAR sT = [CSS Tarjeta KPI]
+    VAR sTi = [CSS Título KPI]
+    VAR sV = [CSS Valor KPI]
+    VAR sB = [CSS Base KPI]
+    VAR sH = "display:flex;align-items:center;gap:8px"
+    VAR sM = "display:flex;align-items:flex-end;justify-content:space-between;gap:8px"
+    VAR caja = "<span style='" & [CSS Caja Ícono] & "'>"
+    VAR pN = [CSS Píldora Neutra]
+    VAR pG = [CSS Píldora Gris]
+    VAR sinPrevio = "<span style='" & pG & "'>" & IF ( uno, "sin previo", "total" ) & "</span>"
+    VAR a = [% Fuera de Florencia]
+    VAR ab = IF ( hayAnt, CALCULATE ( [% Fuera de Florencia], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+    VAR na = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1 )
+    VAR b = COALESCE ( [% Fuera del Caquetá], 0 )
+    VAR bb = IF ( hayAnt, COALESCE ( CALCULATE ( [% Fuera del Caquetá], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ), 0 ) )
+    VAR nb = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 3 )
+    VAR pc = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 4 )
+    VAR m = [Municipios Distintos]
+    VAR mb = IF ( hayAnt, CALCULATE ( [Municipios Distintos], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+    VAR sinMun = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[es_municipio] = FALSE () )
+    VAR d = [Departamentos Distintos]
+    VAR dbb = IF ( hayAnt, CALCULATE ( [Departamentos Distintos], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+    VAR pp = "font-size:11.5px"
+    VAR pa = IF ( ISBLANK ( ab ) || ISBLANK ( a ), sinPrevio, "<span style='" & pN & "'>" & IF ( a >= ab, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( ( a - ab ) * 100, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+    VAR pb = IF ( ISBLANK ( bb ), sinPrevio, "<span style='" & pN & "'>" & IF ( b >= bb, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( ( b - bb ) * 100, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+    VAR dm = m - mb
+    VAR pm = IF ( ISBLANK ( mb ), sinPrevio, "<span style='" & pN & "'>" & IF ( dm > 0, "▲ +" & dm, IF ( dm < 0, "▼ " & SUBSTITUTE ( FORMAT ( dm, "0" ), "-", "−" ), "= igual" ) ) & "</span>" )
+    VAR dd = d - dbb
+    VAR pd = IF ( ISBLANK ( dbb ), sinPrevio, "<span style='" & pN & "'>" & IF ( dd > 0, "▲ +" & dd, IF ( dd < 0, "▼ " & SUBSTITUTE ( FORMAT ( dd, "0" ), "-", "−" ), "= igual" ) ) & "</span>" )
+    VAR card = "<div style='" & sT & "'><div style='" & sH & "'>" & caja
+    VAR c1 = card & [SVG Ícono Ubicación] & "</span><span style='" & sTi & "'>Fuera de Florencia</span>" & pa & "</div><div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( a, 0 ) * 100, "0.0" ) & "<span style='font-size:24px'> %</span></span></div><div style='" & sB & "'>" & FORMAT ( COALESCE ( na, 0 ), "#,0" ) & " de " & FORMAT ( i, "#,0" ) & " inscripciones" & IF ( NOT ISBLANK ( ab ), " · antes " & FORMAT ( ab, "0.0 %" ) ) & "</div></div>"
+    VAR c2 = card & [SVG Ícono Mapa] & "</span><span style='" & sTi & "'>Fuera del Caquetá</span>" & pb & "</div><div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( b * 100, "0.0" ) & "<span style='font-size:24px'> %</span></span></div><div style='" & sB & "'>" & FORMAT ( COALESCE ( nb, 0 ), "#,0" ) & " de " & FORMAT ( i, "#,0" ) & IF ( pc > 0, " · " & pc & " por confirmar", " inscripciones" ) & "</div></div>"
+    VAR c3 = card & [SVG Ícono Ubicación] & "</span><span style='" & sTi & "'>Municipios</span>" & pm & "</div><div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( m, 0 ), "#,0" ) & "</span></div><div style='" & sB & "'>" & IF ( NOT ISBLANK ( mb ), FORMAT ( mb, "#,0" ) & " en " & ant & " · ", "" ) & IF ( sinMun > 0, sinMun & " sin municipio preciso", "todas con municipio" ) & "</div></div>"
+    VAR c4 = card & [SVG Ícono Mapa] & "</span><span style='" & sTi & "'>Departamentos</span>" & pd & "</div><div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( d, 0 ), "#,0" ) & "</span></div><div style='" & sB & "'>" & IF ( NOT ISBLANK ( dbb ), FORMAT ( dbb, "#,0" ) & " en " & ant, "con departamento identificado" ) & "</div></div>"
+    RETURN
+        IF ( ISBLANK ( i ), [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )

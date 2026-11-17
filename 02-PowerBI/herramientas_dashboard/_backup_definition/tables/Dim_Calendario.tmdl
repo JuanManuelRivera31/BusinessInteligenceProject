@@ -1,0 +1,178 @@
+/// Calendario diario de años completos generado desde Cat_Periodos. Cada día pertenece al semestre académico que lo contiene.
+table Dim_Calendario
+	lineageTag: 23323199-2514-4a6d-b65c-3a6e2563fc1a
+	dataCategory: Time
+
+	column fecha
+		dataType: dateTime
+		isUnique
+		isKey
+		formatString: Short Date
+		lineageTag: 52220d6e-2bf8-4338-bba3-e1ffedcf9e86
+		summarizeBy: none
+		sourceColumn: fecha
+
+	column anio
+		dataType: int64
+		formatString: 0
+		lineageTag: 21e68abd-4eec-4107-bac4-0387a7ab5630
+		summarizeBy: none
+		sourceColumn: anio
+
+	column mes_num
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f4bd0e34-c450-4f57-b2d6-8d1925787d6f
+		summarizeBy: none
+		sourceColumn: mes_num
+
+	column mes
+		dataType: string
+		lineageTag: 5d6b81ff-826f-4e93-a750-97189b935625
+		summarizeBy: none
+		sourceColumn: mes
+		sortByColumn: mes_num
+
+	column anio_mes
+		dataType: string
+		lineageTag: 72bd79e4-9aa4-4112-be69-d154ddf3024c
+		summarizeBy: none
+		sourceColumn: anio_mes
+
+	column trimestre
+		dataType: string
+		lineageTag: 3764f1f3-cfea-4ef6-9fa5-e7042db36c97
+		summarizeBy: none
+		sourceColumn: trimestre
+
+	column periodo
+		dataType: string
+		lineageTag: a23811a4-1700-4a5b-a5aa-7345f0d91d4f
+		summarizeBy: none
+		sourceColumn: periodo
+
+	column periodo_nombre
+		dataType: string
+		lineageTag: 0715fd63-635b-40bf-aefd-d819e871a49f
+		summarizeBy: none
+		sourceColumn: periodo_nombre
+		sortByColumn: periodo_orden
+
+	column periodo_orden
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a5e64659-e3c4-40ca-9416-4d890268f86f
+		summarizeBy: none
+		sourceColumn: periodo_orden
+
+	column semestre
+		dataType: int64
+		formatString: 0
+		lineageTag: ff612444-78ee-430a-9d58-3abf8dbb4dc0
+		summarizeBy: none
+		sourceColumn: semestre
+
+	column semestre_nombre
+		dataType: string
+		lineageTag: b017cab8-ba36-4803-9a23-617b23e29773
+		summarizeBy: none
+		sourceColumn: semestre_nombre
+
+	column inicio_periodo
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: a65e8415-8b9a-4797-befa-83699a736659
+		summarizeBy: none
+		sourceColumn: inicio_periodo
+
+	column fin_periodo
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 3ec52704-30d3-4628-9d76-c24f681640c6
+		summarizeBy: none
+		sourceColumn: fin_periodo
+
+	column es_inicio_periodo
+		dataType: boolean
+		isHidden
+		lineageTag: bece161d-1a3d-4ce3-93e8-d0025ae0b466
+		summarizeBy: none
+		sourceColumn: es_inicio_periodo
+
+	/// Selector de semestre para el dashboard: vale "Último semestre" para el periodo más reciente con inscripciones y el nombre del periodo para los demás. Así el informe abre siempre en el semestre más reciente, también cuando entren nuevos periodos.
+	column periodo_selector =
+			VAR ultimo = MAXX ( ALL ( Fact_Inscripciones ), Fact_Inscripciones[fecha_periodo] )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Dim_Calendario[inicio_periodo] ) && Dim_Calendario[inicio_periodo] = ultimo,
+			        "Último semestre",
+			        Dim_Calendario[periodo_nombre]
+			    )
+		lineageTag: 447833aa-6af3-4e3a-a560-ac79427ae811
+		summarizeBy: none
+		sortByColumn: periodo_orden
+
+	/// Verdadero si el periodo de la fecha tiene inscripciones. El segmentador de semestre lo usa como filtro para no mostrar periodos del catálogo que aún no tienen datos.
+	column periodo_con_datos =
+			VAR ini = Dim_Calendario[inicio_periodo]
+			RETURN
+			    NOT ISBLANK ( ini )
+			        && NOT ISEMPTY ( FILTER ( ALL ( Fact_Inscripciones[fecha_periodo] ), Fact_Inscripciones[fecha_periodo] = ini ) )
+		dataType: boolean
+		isHidden
+		lineageTag: 8d2a5ca2-d1c9-4324-a59c-c2bb59aa1612
+
+	partition Dim_Calendario = m
+		mode: import
+		source =
+				let
+				    Periodos = Table.Buffer(Cat_Periodos),
+				
+				    AnioInicio  = List.Min(List.Transform(Periodos[fecha_inicio], each Date.Year(_))),
+				    AnioFin     = List.Max(List.Transform(Periodos[fecha_fin], each Date.Year(_))),
+				    FechaInicio = #date(AnioInicio, 1, 1),
+				    FechaFin    = #date(AnioFin, 12, 31),
+				    NumDias     = Duration.Days(FechaFin - FechaInicio) + 1,
+				
+				    ListaFechas = List.Dates(FechaInicio, NumDias, #duration(1, 0, 0, 0)),
+				    Base = Table.FromList(ListaFechas, Splitter.SplitByNothing(), type table [fecha = date]),
+				
+				    ConAnio      = Table.AddColumn(Base, "anio", each Date.Year([fecha]), Int64.Type),
+				    ConMesNum    = Table.AddColumn(ConAnio, "mes_num", each Date.Month([fecha]), Int64.Type),
+				    ConMes       = Table.AddColumn(ConMesNum, "mes", each Text.Proper(Date.MonthName([fecha], "es-CO")), type text),
+				    ConAnioMes   = Table.AddColumn(
+				        ConMes, "anio_mes",
+				        each Text.From([anio]) & "-" & Text.PadStart(Text.From([mes_num]), 2, "0"), type text),
+				    ConTrimestre = Table.AddColumn(ConAnioMes, "trimestre", each "T" & Text.From(Date.QuarterOfYear([fecha])), type text),
+				
+				    fnPeriodo = (f as date) as nullable record =>
+				        let
+				            Coincide = Table.SelectRows(Periodos, each [fecha_inicio] <= f and [fecha_fin] >= f)
+				        in
+				            if Table.IsEmpty(Coincide) then null else Coincide{0},
+				
+				    ConRegistro = Table.AddColumn(ConTrimestre, "_p", each fnPeriodo([fecha])),
+				
+				    ConPeriodo = Table.AddColumn(ConRegistro, "periodo",
+				        each if [_p] = null then "Sin periodo" else [_p][periodo], type text),
+				    ConPeriodoNombre = Table.AddColumn(ConPeriodo, "periodo_nombre",
+				        each if [_p] = null then "Sin periodo" else [_p][nombre], type text),
+				    ConPeriodoOrden = Table.AddColumn(ConPeriodoNombre, "periodo_orden",
+				        each if [_p] = null then null else [_p][orden], Int64.Type),
+				    ConSemestre = Table.AddColumn(ConPeriodoOrden, "semestre",
+				        each if [_p] = null then null else [_p][semestre], Int64.Type),
+				    ConSemestreNombre = Table.AddColumn(ConSemestre, "semestre_nombre",
+				        each if [semestre] = null then "Sin periodo" else "Semestre " & Text.From([semestre]), type text),
+				    ConInicio = Table.AddColumn(ConSemestreNombre, "inicio_periodo",
+				        each if [_p] = null then null else [_p][fecha_inicio], type date),
+				    ConFin = Table.AddColumn(ConInicio, "fin_periodo",
+				        each if [_p] = null then null else [_p][fecha_fin], type date),
+				    ConEsInicio = Table.AddColumn(ConFin, "es_inicio_periodo",
+				        each [inicio_periodo] <> null and [fecha] = [inicio_periodo], type logical),
+				
+				    Resultado = Table.RemoveColumns(ConEsInicio, {"_p"})
+				in
+				    Resultado
+

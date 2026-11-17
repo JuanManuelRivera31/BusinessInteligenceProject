@@ -1,0 +1,20 @@
+relationship Fact_Oferta
+	fromColumn: Fact_Inscripciones.oferta_key
+	toColumn: Dim_Oferta.oferta_key
+
+relationship Fact_Programa
+	fromColumn: Fact_Inscripciones.programa_key
+	toColumn: Dim_Programa.programa_key
+
+relationship Fact_Ubicacion
+	fromColumn: Fact_Inscripciones.ubicacion_key
+	toColumn: Dim_Ubicacion.ubicacion_key
+
+relationship Fact_Persona
+	fromColumn: Fact_Inscripciones.persona_key
+	toColumn: Dim_Persona.persona_key
+
+relationship Fact_Calendario
+	fromColumn: Fact_Inscripciones.fecha_periodo
+	toColumn: Dim_Calendario.fecha
+

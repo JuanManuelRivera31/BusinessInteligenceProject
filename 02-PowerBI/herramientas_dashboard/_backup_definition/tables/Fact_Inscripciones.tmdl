@@ -1,0 +1,2897 @@
+/// Hecho de inscripciones por persona, periodo y oferta
+table Fact_Inscripciones
+	lineageTag: c45dbab2-7999-4ac1-b26e-9e94ded3b8e8
+
+	measure 'Total Inscripciones' = COUNTROWS('Fact_Inscripciones')
+		formatString: #,0
+		displayFolder: Indicadores
+		lineageTag: 6b85575e-390f-4942-8d32-4d8b4f69a6e9
+
+	measure 'Personas Distintas' = DISTINCTCOUNT('Fact_Inscripciones'[persona_key])
+		formatString: #,0
+		displayFolder: Indicadores
+		lineageTag: 37ff9a48-dbf4-487a-805b-d588f7e40dd2
+
+	measure 'Edad Promedio' = AVERAGE('Fact_Inscripciones'[edad])
+		formatString: 0.0
+		displayFolder: Indicadores
+		lineageTag: 7a9dadbe-aadd-465f-8123-57747e78bd45
+
+	measure 'Promedio Semestre' = AVERAGE('Fact_Inscripciones'[promedio_semestre])
+		formatString: 0.00
+		displayFolder: Indicadores
+		lineageTag: de26f1f2-da35-47d5-beb8-7fba8c5a5634
+
+	measure 'Promedio Acumulado' = AVERAGE('Fact_Inscripciones'[promedio_acumulado])
+		formatString: 0.00
+		displayFolder: Indicadores
+		lineageTag: 212fdd05-105b-4703-ad4e-8f71b6749474
+
+	/// Porcentaje de personas que se declaran víctimas, sobre las personas con dato (Sí o No). Excluye a los no estudiantes, cuyo formato no pregunta esta condición.
+	measure '% Victimas' =
+			DIVIDE (
+			    CALCULATE ( [Personas Distintas], Dim_Persona[victima] = "Sí" ),
+			    CALCULATE ( [Personas Distintas], Dim_Persona[victima] IN { "Sí", "No" } )
+			)
+		formatString: 0.0 %
+		displayFolder: Indicadores
+		lineageTag: 32a99efa-8f93-4279-bed4-515729e3a4ff
+
+	measure '% Documento Faltante' = DIVIDE(CALCULATE([Total Inscripciones], 'Fact_Inscripciones'[documento_faltante] = TRUE()), [Total Inscripciones])
+		formatString: 0.0 %
+		displayFolder: Indicadores
+		lineageTag: 99ca8c1d-38f6-4f24-8c26-dbc042966d45
+
+	measure '% Bloque Desplazado' = DIVIDE(CALCULATE([Total Inscripciones], 'Fact_Inscripciones'[bloque_desplazado] = TRUE()), [Total Inscripciones])
+		formatString: 0.0 %
+		displayFolder: Indicadores
+		lineageTag: 5c7fdbde-4b18-47b7-8969-7dc71741e44a
+
+	/// Personas distintas inscritas en el semestre anterior (fechas desplazadas -6 meses). Solo con un periodo único en contexto.
+	measure 'Personas Semestre Anterior' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    CALCULATE ( [Personas Distintas], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) )
+			)
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: dc1f1916-9865-411a-8ebf-98e84a1881d2
+
+	/// Total de inscripciones del semestre anterior (fechas desplazadas -6 meses). Solo con un periodo único en contexto.
+	measure 'Inscripciones Semestre Anterior' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    CALCULATE ( [Total Inscripciones], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) )
+			)
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: 7fb57705-5f45-4cb7-92d2-0766a0290886
+
+	/// Diferencia absoluta de personas distintas frente al semestre anterior.
+	measure 'Var Personas vs Semestre Anterior' =
+			VAR Actual = [Personas Distintas]
+			VAR Anterior = [Personas Semestre Anterior]
+			RETURN
+			    IF ( NOT ISBLANK ( Actual ) && NOT ISBLANK ( Anterior ), Actual - Anterior )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: 208d31c8-0b72-4841-a928-5e3d60288b69
+
+	/// Variación porcentual de personas distintas frente al semestre anterior.
+	measure '% Var Personas vs Semestre Anterior' = DIVIDE ( [Var Personas vs Semestre Anterior], [Personas Semestre Anterior] )
+		formatString: 0.0 %
+		displayFolder: Tiempo
+		lineageTag: c256e819-da71-48d5-8e96-e8ebe4f904a0
+
+	/// Personas distintas en el mismo semestre del año anterior.
+	measure 'Personas Mismo Semestre Año Anterior' = CALCULATE ( [Personas Distintas], SAMEPERIODLASTYEAR ( Dim_Calendario[fecha] ) )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: fe498261-9367-4370-ac2f-e6d078b67be7
+
+	/// Variación porcentual de personas distintas frente al mismo semestre del año anterior.
+	measure '% Var Personas Interanual' =
+			VAR Actual = [Personas Distintas]
+			VAR Anterior = [Personas Mismo Semestre Año Anterior]
+			RETURN
+			    IF ( NOT ISBLANK ( Actual ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0 %
+		displayFolder: Tiempo
+		lineageTag: b1a8cf72-a30e-4ae5-8524-08b1d01124d1
+
+	/// Personas distintas en el año calendario completo anterior.
+	measure 'Personas Año Anterior' = CALCULATE ( [Personas Distintas], PARALLELPERIOD ( Dim_Calendario[fecha], -1, YEAR ) )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: 2503c3ee-5ede-4fc6-aa6e-f2fdfcab9733
+
+	/// Personas distintas acumuladas desde el inicio del año hasta el periodo en contexto.
+	measure 'Personas Acumuladas Año' = CALCULATE ( [Personas Distintas], DATESYTD ( Dim_Calendario[fecha] ) )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: 3a184edc-689d-4339-a362-32387c230491
+
+	/// Inscripciones acumuladas desde el inicio del año hasta el periodo en contexto.
+	measure 'Inscripciones Acumuladas Año' = TOTALYTD ( [Total Inscripciones], Dim_Calendario[fecha] )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: a018365e-3ec9-4fb7-8034-988634731d89
+
+	/// Personas inscritas tanto en el semestre actual como en el anterior.
+	measure 'Personas que Continúan' =
+			VAR PersonasActuales =
+			    VALUES ( Fact_Inscripciones[persona_key] )
+			VAR PersonasAnteriores =
+			    CALCULATETABLE (
+			        VALUES ( Fact_Inscripciones[persona_key] ),
+			        DATEADD ( Dim_Calendario[fecha], -6, MONTH )
+			    )
+			RETURN
+			    IF (
+			        HASONEVALUE ( Dim_Calendario[periodo] )
+			            && NOT ISBLANK ( [Personas Distintas] )
+			            && NOT ISBLANK ( [Personas Semestre Anterior] ),
+			        COUNTROWS ( INTERSECT ( PersonasActuales, PersonasAnteriores ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: 1d7da119-d19f-4cea-8574-40287866df0b
+
+	/// Proporción de personas del semestre anterior que se inscribieron de nuevo en el actual.
+	measure '% Continuidad' = DIVIDE ( [Personas que Continúan], [Personas Semestre Anterior] )
+		formatString: 0.0 %
+		displayFolder: Tiempo
+		lineageTag: 82f295ec-6a5d-4b64-b9aa-c86d5cab90d9
+
+	/// Personas del semestre actual que no estaban inscritas en el semestre anterior.
+	measure 'Personas Nuevas' =
+			IF (
+			    NOT ISBLANK ( [Personas que Continúan] ),
+			    [Personas Distintas] - [Personas que Continúan]
+			)
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: eb12b5a0-72e4-4e45-962f-b5a5ecd47726
+
+	/// Personas del semestre anterior que no se inscribieron en el semestre actual.
+	measure 'Personas que No Continúan' =
+			IF (
+			    NOT ISBLANK ( [Personas que Continúan] ),
+			    [Personas Semestre Anterior] - [Personas que Continúan]
+			)
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: b6563c40-af2b-4e18-a6d8-7746e8d0d7f7
+
+	/// Inscripciones promedio por persona distinta.
+	measure 'Inscripciones por Persona' = DIVIDE ( [Total Inscripciones], [Personas Distintas] )
+		formatString: 0.00
+		displayFolder: Dashboard
+		lineageTag: a9cea207-1447-4eb4-8111-d62c14e3dfc5
+
+	/// Personas nuevas sobre el total de personas del semestre.
+	measure '% Personas Nuevas' = DIVIDE ( [Personas Nuevas], [Personas Distintas] )
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: d4c94c8f-9a16-4441-ab58-1ff775d5d6b9
+
+	/// Personas del semestre anterior que no se inscribieron en el actual, sobre las personas del semestre anterior.
+	measure '% No Continúan' = DIVIDE ( [Personas que No Continúan], [Personas Semestre Anterior] )
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: 4b5daae0-c21b-4371-8763-da93f2340f4e
+
+	/// Personas con algún beneficio (Gratuidad, Renta Joven, Subsidio, etc.) sobre las personas con dato de beneficio.
+	measure '% Personas con Beneficio' =
+			DIVIDE (
+			    CALCULATE (
+			        [Personas Distintas],
+			        NOT ISBLANK ( Dim_Persona[beneficio] ),
+			        Dim_Persona[beneficio] <> "Ninguno / No aplica"
+			    ),
+			    CALCULATE ( [Personas Distintas], NOT ISBLANK ( Dim_Persona[beneficio] ) )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: a58246cc-cacc-4e96-b7e1-24ceae4a3e0d
+
+	/// Personas que se reconocen en un grupo étnico sobre el total de personas.
+	measure '% Pertenencia Étnica' =
+			DIVIDE (
+			    CALCULATE ( [Personas Distintas], Dim_Persona[grupo_etnico] <> "No aplica" ),
+			    [Personas Distintas]
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: 8443f40b-80f7-4d90-80ad-235a051de4cc
+
+	/// Personas de la comunidad estudiantil sobre el total de personas.
+	measure '% Estudiantes' =
+			DIVIDE (
+			    CALCULATE ( [Personas Distintas], Dim_Persona[comunidad] = "Estudiante" ),
+			    [Personas Distintas]
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: c1237382-f1d5-4999-acf5-a870ab7382f8
+
+	/// Personas distintas; queda vacía cuando el grupo tiene menos de 5 personas, para no exponer casos identificables.
+	measure 'Personas (protegido)' =
+			VAR p = [Personas Distintas]
+			RETURN IF ( p >= 5, p )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: 9cd1855c-2bc0-49d1-aa7a-b8fa06d4baf5
+
+	/// Variación porcentual de inscripciones frente al semestre anterior.
+	measure '% Var Inscripciones vs Semestre Anterior' =
+			VAR a = [Total Inscripciones]
+			VAR b = [Inscripciones Semestre Anterior]
+			RETURN
+			    IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), DIVIDE ( a - b, b ) )
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: c3d5899c-8b8c-4201-8a74-6d094804acdd
+
+	/// Variación de personas frente al semestre anterior contando solo las disciplinas con registros en ambos semestres.
+	measure '% Var Personas Comparable' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    VAR d =
+			        FILTER (
+			            VALUES ( Dim_Oferta[disciplina] ),
+			            NOT ISBLANK ( [Personas Distintas] )
+			                && NOT ISBLANK ( [Personas Semestre Anterior] )
+			        )
+			    VAR act = CALCULATE ( [Personas Distintas], d )
+			    VAR ant = CALCULATE ( [Personas Semestre Anterior], d )
+			    RETURN
+			        IF ( NOT ISBLANK ( act ) && NOT ISBLANK ( ant ), DIVIDE ( act - ant, ant ) )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: a392e450-00b1-434c-9eee-dc2867490652
+
+	/// Continuidad contando solo las disciplinas con registros en ambos semestres.
+	measure '% Continuidad Comparable' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    VAR d =
+			        FILTER (
+			            VALUES ( Dim_Oferta[disciplina] ),
+			            NOT ISBLANK ( [Personas Distintas] )
+			                && NOT ISBLANK ( [Personas Semestre Anterior] )
+			        )
+			    RETURN
+			        DIVIDE (
+			            CALCULATE ( [Personas que Continúan], d ),
+			            CALCULATE ( [Personas Semestre Anterior], d )
+			        )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard
+		lineageTag: 46699232-edf1-4a44-baef-4135ec3ab597
+
+	/// Nombre del semestre en contexto, o 'Todos los semestres'.
+	measure 'Periodo Seleccionado' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo_nombre] ),
+			    VALUES ( Dim_Calendario[periodo_nombre] ),
+			    "Todos los semestres"
+			)
+		displayFolder: Dashboard\Textos
+		lineageTag: 02a6ba14-d740-452c-bc29-15dc5d194705
+
+	/// Nombre del semestre anterior al semestre en contexto.
+	measure 'Periodo Anterior' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo_nombre] ),
+			    CALCULATE (
+			        SELECTEDVALUE ( Dim_Calendario[periodo_nombre] ),
+			        DATEADD ( Dim_Calendario[fecha], -6, MONTH )
+			    )
+			)
+		displayFolder: Dashboard\Textos
+		lineageTag: c19b9162-e089-401b-9a8b-96226f5a7ce4
+
+	/// Variación de personas frente al semestre anterior, como texto para tarjetas.
+	measure 'Texto Var Personas' =
+			VAR v = [% Var Personas vs Semestre Anterior]
+			RETURN
+			    IF (
+			        ISBLANK ( v ),
+			        "Sin semestre anterior",
+			        FORMAT ( v, "+0.0 %;-0.0 %" ) & " vs " & [Periodo Anterior]
+			    )
+		displayFolder: Dashboard\Textos
+		lineageTag: 676377f3-f986-4017-8da0-6d353b93302d
+
+	/// Variación de inscripciones frente al semestre anterior, como texto para tarjetas.
+	measure 'Texto Var Inscripciones' =
+			VAR v = [% Var Inscripciones vs Semestre Anterior]
+			RETURN
+			    IF (
+			        ISBLANK ( v ),
+			        "Sin semestre anterior",
+			        FORMAT ( v, "+0.0 %;-0.0 %" ) & " vs " & [Periodo Anterior]
+			    )
+		displayFolder: Dashboard\Textos
+		lineageTag: bdbf3b20-3a62-48f1-a111-31427537aed8
+
+	/// Variación comparable de personas como texto para tarjetas.
+	measure 'Texto Var Comparable' =
+			VAR v = [% Var Personas Comparable]
+			RETURN
+			    IF ( ISBLANK ( v ), "Sin semestre anterior", FORMAT ( v, "+0.0 %;-0.0 %" ) & " comparable" )
+		displayFolder: Dashboard\Textos
+		lineageTag: bbcca893-2459-4063-adf1-61cab1b9e481
+
+	/// Avisa qué disciplinas tenían registros en el semestre anterior pero no en el actual.
+	measure 'Nota Comparabilidad' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ) && NOT ISBLANK ( [Personas Semestre Anterior] ),
+			    VAR faltan =
+			        FILTER (
+			            VALUES ( Dim_Oferta[disciplina] ),
+			            ISBLANK ( [Personas Distintas] )
+			                && NOT ISBLANK ( [Personas Semestre Anterior] )
+			        )
+			    RETURN
+			        IF (
+			            COUNTROWS ( faltan ) > 0,
+			            "Nota: " & CONCATENATEX ( faltan, Dim_Oferta[disciplina], ", " )
+			                & " no tiene registros en " & [Periodo Seleccionado]
+			                & ". La variación comparable excluye esa disciplina.",
+			            "Todas las disciplinas tienen registros en ambos semestres."
+			        )
+			)
+		displayFolder: Dashboard\Textos
+		lineageTag: 2e0fe2eb-2d00-4d8d-b29d-7055e161bcc3
+
+	/// Lectura clave de la página Panorama; se actualiza con el semestre seleccionado.
+	measure 'Lectura Panorama' =
+			IF (
+			    NOT HASONEVALUE ( Dim_Calendario[periodo] ),
+			    "Selecciona un semestre para ver la lectura del periodo.",
+			    VAR per = [Periodo Seleccionado]
+			    VAR ant = [Periodo Anterior]
+			    VAR p = [Personas Distintas]
+			    VAR v = [% Var Personas vs Semestre Anterior]
+			    VAR vc = [% Var Personas Comparable]
+			    VAR acum = [Personas Acumuladas Año]
+			    VAR anio = SELECTEDVALUE ( Dim_Calendario[anio] )
+			    VAR txtVar =
+			        IF (
+			            ISBLANK ( v ),
+			            "",
+			            ", " & FORMAT ( ABS ( v ), "0.0 %" ) & IF ( v < 0, " menos", " más" ) & " que en " & ant
+			        )
+			    VAR txtComp =
+			        IF (
+			            NOT ISBLANK ( vc ) && ROUND ( vc, 3 ) <> ROUND ( v, 3 ),
+			            ". Si se comparan solo las disciplinas con registros en ambos semestres, la variación es de "
+			                & FORMAT ( vc, "+0.0 %;-0.0 %" ),
+			            ""
+			        )
+			    RETURN
+			        "En " & per & " participaron " & FORMAT ( p, "#,0" ) & " personas" & txtVar & txtComp
+			            & ". En lo corrido de " & anio & ", " & FORMAT ( acum, "#,0" )
+			            & " personas distintas han pasado por Arte y Cultura."
+			)
+		displayFolder: Dashboard\Textos
+		lineageTag: c6fd83b3-e498-4df6-80ba-7dd563cffe47
+
+	/// Lectura clave de la página Permanencia; se actualiza con el semestre seleccionado.
+	measure 'Lectura Permanencia' =
+			IF (
+			    ISBLANK ( [Personas Semestre Anterior] ),
+			    "Selecciona un semestre que tenga semestre anterior para ver la permanencia.",
+			    VAR ant = [Personas Semestre Anterior]
+			    VAR c = [Personas que Continúan]
+			    VAR n = [Personas Nuevas]
+			    VAR d =
+			        FILTER (
+			            ADDCOLUMNS ( VALUES ( Dim_Oferta[disciplina] ), "@c", [% Continuidad] ),
+			            NOT ISBLANK ( [@c] )
+			        )
+			    VAR top1 = TOPN ( 1, d, [@c], DESC )
+			    VAR low1 = TOPN ( 1, d, [@c], ASC )
+			    RETURN
+			        "De las " & FORMAT ( ant, "#,0" ) & " personas de " & [Periodo Anterior] & ", "
+			            & FORMAT ( c, "#,0" ) & " volvieron (" & FORMAT ( [% Continuidad], "0.0 %" )
+			            & "). El semestre se completó con " & FORMAT ( n, "#,0" ) & " personas nuevas ("
+			            & FORMAT ( [% Personas Nuevas], "0 %" ) & " del total). La mayor permanencia está en "
+			            & MAXX ( top1, Dim_Oferta[disciplina] ) & " (" & FORMAT ( MAXX ( top1, [@c] ), "0 %" )
+			            & ") y la menor en " & MAXX ( low1, Dim_Oferta[disciplina] ) & " ("
+			            & FORMAT ( MAXX ( low1, [@c] ), "0 %" ) & ")."
+			)
+		displayFolder: Dashboard\Textos
+		lineageTag: 527e77ae-0c66-4d55-bcbc-f671b35e5bee
+
+	/// Lectura clave de la página Oferta.
+	measure 'Lectura Oferta' =
+			VAR tot = [Total Inscripciones]
+			VAR t = ADDCOLUMNS ( VALUES ( Dim_Oferta[disciplina] ), "@i", [Total Inscripciones] )
+			VAR top1 = TOPN ( 1, t, [@i], DESC )
+			VAR g = ADDCOLUMNS ( VALUES ( Dim_Oferta[grupo_artistico] ), "@i", [Total Inscripciones] )
+			VAR topg = TOPN ( 1, g, [@i], DESC )
+			VAR pf = DIVIDE ( CALCULATE ( [Total Inscripciones], Dim_Oferta[modalidad] = "Formación" ), tot )
+			RETURN
+			    IF (
+			        ISBLANK ( tot ),
+			        "No hay inscripciones para la selección.",
+			        MAXX ( top1, Dim_Oferta[disciplina] ) & " concentra la mayor demanda: "
+			            & FORMAT ( MAXX ( top1, [@i] ), "#,0" ) & " inscripciones ("
+			            & FORMAT ( DIVIDE ( MAXX ( top1, [@i] ), tot ), "0 %" ) & " del total). El grupo con más inscripciones es "
+			            & MAXX ( topg, Dim_Oferta[grupo_artistico] ) & " (" & FORMAT ( MAXX ( topg, [@i] ), "#,0" )
+			            & "). El " & FORMAT ( pf, "0 %" )
+			            & " de las inscripciones corresponde a procesos de formación; el resto, a grupos representativos y extensión."
+			    )
+		displayFolder: Dashboard\Textos
+		lineageTag: 411ca52b-e879-4915-9d4a-d497d8edd552
+
+	/// Lectura clave de la página Participantes.
+	measure 'Lectura Participantes' =
+			VAR f =
+			    FILTER (
+			        ADDCOLUMNS ( VALUES ( Dim_Programa[facultad] ), "@p", [Personas Distintas] ),
+			        NOT ISBLANK ( Dim_Programa[facultad] )
+			            && NOT ( Dim_Programa[facultad] IN { "", "Por confirmar", "No aplica" } )
+			            && NOT ISBLANK ( [@p] )
+			    )
+			VAR topf = TOPN ( 1, f, [@p], DESC )
+			RETURN
+			    IF (
+			        ISBLANK ( [Personas Distintas] ),
+			        "No hay participantes para la selección.",
+			        "El " & FORMAT ( [% Estudiantes], "0 %" ) & " de los participantes son estudiantes. Entre quienes respondieron, el "
+			            & FORMAT ( [% Victimas], "0 %" ) & " se declara víctima y el "
+			            & FORMAT ( [% Personas con Beneficio], "0 %" )
+			            & " recibe algún beneficio (Gratuidad, Renta Joven, Subsidio Alimentario u otros). "
+			            & IF (
+			                COUNTROWS ( topf ) > 0,
+			                "La facultad con más participantes es " & MAXX ( topf, Dim_Programa[facultad] ) & ".",
+			                ""
+			            )
+			    )
+		displayFolder: Dashboard\Textos
+		lineageTag: 58bc5f79-0cd7-4a7b-9b5b-87e865da7d66
+
+	measure 'KPI Personas Año' = VAR v = [Personas Acumuladas Año] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 47c23969-9541-49f9-9a08-f2658c79393d
+
+	measure 'Texto Año' = VAR a = SELECTEDVALUE ( Dim_Calendario[anio] ) RETURN IF ( ISBLANK ( a ), "Personas distintas en el año", "Personas distintas en lo corrido de " & a )
+		displayFolder: Dashboard\KPI
+		lineageTag: cbf50d06-9113-413c-a013-f1906f54dab0
+
+	measure 'KPI Personas' = VAR v = [Personas Distintas] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 7069e8cb-bb68-4bda-9975-2561700a3004
+
+	measure 'KPI Inscripciones' = VAR v = [Total Inscripciones] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 7343198f-7ee6-4280-bbd9-c4e02824a0e2
+
+	measure 'KPI Var Comparable' = VAR v = [% Var Personas Comparable] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "+0.0 %;-0.0 %" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 6a757398-29d7-47bc-b282-b89fc88b06ba
+
+	measure 'Texto Var Comparable Detalle' = IF ( ISBLANK ( [% Var Personas Comparable] ), "Sin semestre anterior", "Personas, solo disciplinas con registros en ambos semestres" )
+		displayFolder: Dashboard\KPI
+		lineageTag: fb0d2b1a-6bf9-47f0-af51-140362dd90e9
+
+	measure 'KPI Continuidad' = VAR v = [% Continuidad] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "0.0 %" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 8d75b7a0-e9f2-41d6-afbd-49503797b659
+
+	measure 'Texto Continuidad' = IF ( ISBLANK ( [Personas Semestre Anterior] ), "Sin semestre anterior", FORMAT ( [Personas que Continúan], "#,0" ) & " de " & FORMAT ( [Personas Semestre Anterior], "#,0" ) & " personas volvieron" )
+		displayFolder: Dashboard\KPI
+		lineageTag: 7ac585a7-3d13-47b8-8fdb-c6f030d96900
+
+	measure 'KPI Semestre Anterior' = VAR v = [Personas Semestre Anterior] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 4e773ae4-1737-40bc-b9c6-c5ecdc264470
+
+	measure 'Título Semestre Anterior' = IF ( ISBLANK ( [Periodo Anterior] ), "Semestre anterior", "Personas en " & [Periodo Anterior] )
+		displayFolder: Dashboard\KPI
+		lineageTag: a5915281-db4b-4d3c-9cbb-fd0b73cde396
+
+	measure 'Título Semestre Actual' = "Personas en " & [Periodo Seleccionado]
+		displayFolder: Dashboard\KPI
+		lineageTag: 5b4d1ce5-528b-450a-971d-42b839256594
+
+	measure 'KPI Continúan' = VAR v = [Personas que Continúan] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 1e209536-a64c-4d53-86eb-aa2676669489
+
+	measure 'Texto Continúan' = IF ( ISBLANK ( [% Continuidad] ), "Sin semestre anterior", FORMAT ( [% Continuidad], "0.0 %" ) & " de continuidad" )
+		displayFolder: Dashboard\KPI
+		lineageTag: 3555c066-c8a7-45d5-928a-5a1478821721
+
+	measure 'KPI No Continúan' = VAR v = [Personas que No Continúan] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 51b8b0f3-ffa7-4cf9-a42c-fbb53eeacbd6
+
+	measure 'Texto No Continúan' = IF ( ISBLANK ( [% No Continúan] ), "Sin semestre anterior", FORMAT ( [% No Continúan], "0.0 %" ) & " del semestre anterior" )
+		displayFolder: Dashboard\KPI
+		lineageTag: 3062b3dc-48c0-4f8c-9e80-b6ec096ec55a
+
+	measure 'KPI Nuevas' = VAR v = [Personas Nuevas] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "#,0" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: c8edbcd5-a767-429a-92ae-83c9836a1e68
+
+	measure 'Texto Nuevas' = IF ( ISBLANK ( [% Personas Nuevas] ), "Sin semestre anterior", FORMAT ( [% Personas Nuevas], "0 %" ) & " del semestre actual" )
+		displayFolder: Dashboard\KPI
+		lineageTag: 3e65d2f8-c478-4860-9c05-ea6b1291e91d
+
+	measure 'Texto Semestre Actual' = IF ( ISBLANK ( [Personas Nuevas] ), "Personas distintas del semestre", FORMAT ( [Personas que Continúan], "#,0" ) & " que continúan + " & FORMAT ( [Personas Nuevas], "#,0" ) & " nuevas" )
+		displayFolder: Dashboard\KPI
+		lineageTag: a6332c0c-0886-41bd-9a54-579324b5ae59
+
+	measure 'KPI % Estudiantes' = VAR v = [% Estudiantes] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "0 %" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 6b3a78d1-c30e-4e91-a5c9-602823336e33
+
+	measure 'KPI % Victimas' = VAR v = [% Victimas] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "0.0 %" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: e3fecba3-a8dd-469a-acc0-31c26bf4ee8b
+
+	measure 'KPI % Beneficio' = VAR v = [% Personas con Beneficio] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "0.0 %" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 0422755b-37d4-4934-abb1-7a8d0ba37b24
+
+	measure 'KPI % Etnia' = VAR v = [% Pertenencia Étnica] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "0.0 %" ) )
+		displayFolder: Dashboard\KPI
+		lineageTag: 51aeb394-7d1f-405f-a921-86112015130c
+
+	measure 'KPI Edad' = VAR v = [Edad Promedio] RETURN IF ( ISBLANK ( v ), "—", FORMAT ( v, "0.0" ) & " años" )
+		displayFolder: Dashboard\KPI
+		lineageTag: 82e2a61b-0424-4cc4-95e3-56abe74e7752
+
+	/// Personas (protegido) solo para facultades válidas; excluye vacíos, 'Por confirmar' y 'No aplica'.
+	measure 'Personas por Facultad' =
+			VAR f = SELECTEDVALUE ( Dim_Programa[facultad] )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( f ) && NOT ( f IN { "", "Por confirmar", "No aplica" } ),
+			        [Personas (protegido)]
+			    )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: 1053d91a-cbdf-42c3-b557-c1e47ff2344b
+
+	/// Inscripciones por periodo del eje Eje_Periodo. Ignora el segmentador de semestre (quita los filtros de Dim_Calendario) para que la serie histórica se vea completa; sí respeta los demás filtros.
+	measure 'Inscripciones (serie)' =
+			CALCULATE (
+			    [Total Inscripciones],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\Series
+		lineageTag: 3cb0108f-7297-4267-8888-25546824e94c
+
+	/// Personas distintas por periodo del eje Eje_Periodo; ignora el segmentador de semestre.
+	measure 'Personas (serie)' =
+			CALCULATE (
+			    [Personas Distintas],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\Series
+		lineageTag: 931da495-eaf5-4ec8-a77a-d2e7e9b473ec
+
+	/// Personas del semestre anterior a cada periodo del eje Eje_Periodo (línea punteada); ignora el segmentador de semestre.
+	measure 'Personas Semestre Anterior (serie)' =
+			CALCULATE (
+			    [Personas Semestre Anterior],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\Series
+		lineageTag: e09c54c5-9333-46a9-9fc3-d835708cf64f
+
+	/// Variación de inscripciones de cada periodo del eje frente al semestre anterior; vacía en el primer periodo.
+	measure '% Var Inscripciones (serie)' =
+			CALCULATE (
+			    [% Var Inscripciones vs Semestre Anterior],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: Dashboard\Series
+		lineageTag: 95dd54a9-da1b-459e-88a7-01ff27676a53
+
+	/// Color de cada periodo del eje: verde principal para el semestre seleccionado y verde claro para los demás.
+	measure 'Color Periodo (serie)' =
+			VAR p = SELECTEDVALUE ( Eje_Periodo[periodo_nombre] )
+			VAR sel = IF ( HASONEVALUE ( Dim_Calendario[periodo_nombre] ), VALUES ( Dim_Calendario[periodo_nombre] ) )
+			RETURN
+			    IF ( NOT ISBLANK ( sel ) && p = sel, "#1E7B45", "#A8D5BA" )
+		displayFolder: Dashboard\Formato
+		lineageTag: d7bb8d86-883d-4312-b6fa-aec99ef54146
+
+	/// Color fijo de cada disciplina conocida (paleta v3 validada para daltonismo) y, para disciplinas nuevas, un color de la paleta ampliada según su posición en disciplina_orden. Nunca gris para una disciplina con nombre.
+	measure 'Color Disciplina' =
+			VAR d = SELECTEDVALUE ( Dim_Oferta[disciplina] )
+			VAR conocido =
+			    SWITCH ( d, "Danza Folclórica", "#C98A1B", "Danza Urbana", "#3A78C2", "Música", "#14663A", "Salsa y Bachata", "#E8806A", "Teatro", "#7A3E9E" )
+			VAR pos =
+			    RANKX (
+			        ADDCOLUMNS ( ALL ( Dim_Oferta[disciplina] ), "@o", CALCULATE ( MIN ( Dim_Oferta[disciplina_orden] ), ALLEXCEPT ( Dim_Oferta, Dim_Oferta[disciplina] ) ) ),
+			        [@o], CALCULATE ( MIN ( Dim_Oferta[disciplina_orden] ), ALLEXCEPT ( Dim_Oferta, Dim_Oferta[disciplina] ) ), ASC, DENSE
+			    )
+			VAR paleta = SWITCH ( MOD ( pos - 1, 8 ), 0, "#C98A1B", 1, "#3A78C2", 2, "#14663A", 3, "#E8806A", 4, "#7A3E9E", 5, "#1597A6", 6, "#7D6A12", "#D45A8E" )
+			RETURN IF ( ISBLANK ( d ), "#8A9A90", COALESCE ( conocido, paleta ) )
+		displayFolder: Dashboard\Formato
+		lineageTag: 7a68de9b-07f2-483c-af8b-1038287b99cb
+
+	/// Verde si las inscripciones crecen frente al semestre anterior, rojo si caen y gris si no hay comparación.
+	measure 'Color Variación' =
+			VAR v = [% Var Inscripciones (serie)]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( v ), "#8A9A90", v > 0, "#1E7B45", v < 0, "#C0392B", "#8A9A90" )
+		displayFolder: Dashboard\Formato
+		lineageTag: 444c3e39-18c5-4fa9-8d30-65381f81f7a8
+
+	/// Verde si la facultad gana participación y rojo si la pierde.
+	measure 'Color Cambio pp' =
+			VAR v = [Cambio Participación Facultad (pp)]
+			RETURN
+			    IF ( v >= 0, "#1E7B45", "#C0392B" )
+		displayFolder: Dashboard\Formato
+		lineageTag: 14a10487-1ece-4e00-be7a-1d5f9aa5f312
+
+	/// Grupos artísticos con al menos una inscripción en el contexto.
+	measure 'Grupos Activos' = COUNTROWS ( SUMMARIZE ( Fact_Inscripciones, Dim_Oferta[grupo_artistico] ) )
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: 0cff1b6f-3f45-470a-8807-117b90ad5916
+
+	/// Personas inscritas en más de una disciplina en el contexto (por ejemplo, en el mismo semestre).
+	measure 'Personas en Varias Disciplinas' =
+			VAR p = [Personas Distintas]
+			VAR n =
+			    COUNTROWS (
+			        FILTER (
+			            VALUES ( Fact_Inscripciones[persona_key] ),
+			            CALCULATE ( COUNTROWS ( SUMMARIZE ( Fact_Inscripciones, Dim_Oferta[disciplina] ) ) ) > 1
+			        )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( p ), n + 0 )
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: 4553cd97-924a-4218-87fd-eedbb0917898
+
+	/// Mujeres sobre las personas con sexo registrado (Mujer + Hombre). Excluye "Sin dato".
+	measure '% Mujeres' =
+			DIVIDE (
+			    CALCULATE ( [Personas Distintas], Dim_Persona[sexo] = "Mujer" ),
+			    CALCULATE ( [Personas Distintas], Dim_Persona[sexo] IN { "Mujer", "Hombre" } )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: 2b7e7fd7-8c38-4284-a5ca-93666dcb48b8
+
+	/// Inscripciones de personas que no vienen de Florencia, sobre todas las inscripciones (incluye las de procedencia por confirmar, que no son de Florencia).
+	measure '% Fuera de Florencia' =
+			DIVIDE (
+			    CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1 ),
+			    [Total Inscripciones]
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: a2c236f9-1707-43a4-9875-b41a1f8fbbdb
+
+	/// Inscripciones de personas de fuera del Caquetá, sobre todas las inscripciones. Definición estricta: las de departamento por confirmar no cuentan como fuera.
+	measure '% Fuera del Caquetá' =
+			DIVIDE (
+			    CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 3 ),
+			    [Total Inscripciones]
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: ee23916e-c3b6-42eb-bca8-a3aa67abab61
+
+	/// Municipios reales distintos (pares municipio-departamento) con inscripciones. No cuenta registros de solo departamento ni por confirmar.
+	measure 'Municipios Distintos' =
+			VAR t = FILTER ( Fact_Inscripciones, RELATED ( Dim_Ubicacion[es_municipio] ) )
+			RETURN
+			    COUNTROWS ( SUMMARIZE ( t, Dim_Ubicacion[municipio], Dim_Ubicacion[departamento] ) )
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: 7b381c43-f7a1-4ef6-a874-cdd9bfaf2faa
+
+	/// Departamentos distintos con inscripciones; no cuenta "Por confirmar".
+	measure 'Departamentos Distintos' =
+			VAR t = FILTER ( Fact_Inscripciones, RELATED ( Dim_Ubicacion[procedencia_orden] ) <> 4 )
+			RETURN
+			    COUNTROWS ( SUMMARIZE ( t, Dim_Ubicacion[departamento] ) )
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: 2de3d320-85e2-477f-82c3-8c40294b35a5
+
+	/// Personas que estaban en formación el semestre anterior y están en un grupo representativo en el semestre actual.
+	measure 'Personas Formación a Representativo' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    VAR prevForm =
+			        CALCULATETABLE (
+			            VALUES ( Fact_Inscripciones[persona_key] ),
+			            DATEADD ( Dim_Calendario[fecha], -6, MONTH ),
+			            Dim_Oferta[modalidad] = "Formación"
+			        )
+			    VAR curRep =
+			        CALCULATETABLE ( VALUES ( Fact_Inscripciones[persona_key] ), Dim_Oferta[modalidad] = "Representativo" )
+			    RETURN
+			        IF ( COUNTROWS ( prevForm ) > 0, COUNTROWS ( INTERSECT ( prevForm, curRep ) ) + 0 )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: e0fb5981-b64f-41cc-a602-123ba71a122d
+
+	/// Personas en procesos de formación el semestre anterior: base de la progresión a representativo.
+	measure 'Personas en Formación Semestre Anterior' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    CALCULATE ( [Personas Distintas], DATEADD ( Dim_Calendario[fecha], -6, MONTH ), Dim_Oferta[modalidad] = "Formación" )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: 24e4d37d-8f4e-4339-8202-b94e2472d250
+
+	/// Inscripciones con la corrección del ETL de la fila de Aux_Correcciones (banderas de Fact_Inscripciones).
+	measure 'Inscripciones Corregidas' =
+			VAR b = SELECTEDVALUE ( Aux_Correcciones[bandera] )
+			RETURN
+			    SWITCH (
+			        b,
+			        "peso_estatura_corregido", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[peso_estatura_corregido] = TRUE () ),
+			        "bloque_desplazado", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[bloque_desplazado] = TRUE () ),
+			        "promedio_escala_corregida", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[promedio_escala_corregida] = TRUE () ),
+			        "fecha_invalida", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[fecha_invalida] = TRUE () ),
+			        "edad_invalida", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[edad_invalida] = TRUE () ),
+			        "documento_faltante", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[documento_faltante] = TRUE () ),
+			        "nombre_partido", CALCULATE ( [Total Inscripciones], Fact_Inscripciones[nombre_partido] = TRUE () )
+			    )
+		formatString: #,0
+		displayFolder: Dashboard\KPI
+		lineageTag: deef78d4-e0ec-4049-ab6e-b79f2e28d4ec
+
+	/// Inscripciones de estudiantes con facultad identificada (sin vacíos ni "Por confirmar") sobre las inscripciones de estudiantes.
+	measure '% Estudiantes con Facultad' =
+			DIVIDE (
+			    CALCULATE (
+			        [Total Inscripciones],
+			        Dim_Persona[comunidad] = "Estudiante",
+			        NOT ( Dim_Programa[facultad_etiqueta] IN { "No aplica (no estudiante)", "Por confirmar" } )
+			    ),
+			    CALCULATE ( [Total Inscripciones], Dim_Persona[comunidad] = "Estudiante" )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: 68382b49-aa4d-4b0a-a6bd-872cae918846
+
+	/// Inscripciones con departamento identificado (sin "Por confirmar") sobre todas las inscripciones.
+	measure '% Inscripciones con Departamento' =
+			DIVIDE (
+			    CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 4 ),
+			    [Total Inscripciones]
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: e3e303fd-3df3-4def-ac72-50ce39c83d69
+
+	/// Mujeres del rango de edad sobre las personas con sexo y edad registrados. Vacío si el grupo tiene menos de 5 personas (supresión).
+	measure 'Pirámide Mujeres' =
+			VAR n = CALCULATE ( [Personas Distintas], Dim_Persona[sexo] = "Mujer" )
+			VAR base =
+			    CALCULATE (
+			        [Personas Distintas],
+			        Dim_Persona[sexo] IN { "Mujer", "Hombre" },
+			        Fact_Inscripciones[rango_edad] <> "Sin dato"
+			    )
+			RETURN
+			    IF ( n >= 5, DIVIDE ( n, base ) )
+		formatString: 0 %;0 %;0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: b5a2c048-c0bf-42fb-8acf-0b2b46012f73
+
+	/// Hombres del rango de edad sobre las personas con sexo y edad registrados, en negativo para dibujar la pirámide (el formato oculta el signo). Vacío si el grupo tiene menos de 5 personas.
+	measure 'Pirámide Hombres' =
+			VAR n = CALCULATE ( [Personas Distintas], Dim_Persona[sexo] = "Hombre" )
+			VAR base =
+			    CALCULATE (
+			        [Personas Distintas],
+			        Dim_Persona[sexo] IN { "Mujer", "Hombre" },
+			        Fact_Inscripciones[rango_edad] <> "Sin dato"
+			    )
+			RETURN
+			    IF ( n >= 5, - DIVIDE ( n, base ) )
+		formatString: 0 %;0 %;0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: 516d3a86-2461-4a3a-8867-425d4c039359
+
+	/// Personas de la facultad sobre las personas estudiantes con facultad identificada.
+	measure '% Participación Facultad' =
+			VAR n = [Personas Distintas]
+			VAR base =
+			    CALCULATE (
+			        [Personas Distintas],
+			        REMOVEFILTERS ( Dim_Programa ),
+			        NOT ( Dim_Programa[facultad_etiqueta] IN { "No aplica (no estudiante)", "Por confirmar" } )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( n ), DIVIDE ( n, base ) )
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: 9358b76a-af39-4943-b78c-afa4981edd03
+
+	/// % Participación Facultad en el semestre anterior.
+	measure '% Participación Facultad Anterior' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    CALCULATE ( [% Participación Facultad], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: 558a98bf-6e80-4f29-a7cf-371a9b533b14
+
+	/// Cambio en puntos porcentuales de la participación de la facultad frente al semestre anterior. Vacío si no hay semestre anterior o si la facultad tiene menos de 5 personas en ambos semestres.
+	measure 'Cambio Participación Facultad (pp)' =
+			VAR a = [% Participación Facultad]
+			VAR b = [% Participación Facultad Anterior]
+			VAR nA = [Personas Distintas]
+			VAR nB = [Personas Semestre Anterior]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( b ) && ( nA >= 5 || nB >= 5 ),
+			        ( COALESCE ( a, 0 ) - b ) * 100
+			    )
+		formatString: +0.0 \p\p;-0.0 \p\p;0.0 \p\p
+		displayFolder: Dashboard\KPI
+		lineageTag: 70f8570a-9614-4346-872d-221a58f11a58
+
+	/// Inscripciones del municipio sobre todas las inscripciones de fuera de Florencia. Florencia queda vacía.
+	measure '% de Fuera por Municipio' =
+			VAR n = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1 )
+			VAR base = CALCULATE ( [Total Inscripciones], REMOVEFILTERS ( Dim_Ubicacion ), Dim_Ubicacion[procedencia_orden] <> 1 )
+			RETURN
+			    DIVIDE ( n, base )
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: 6fb9f9c0-3f0a-42e9-91e6-59a0272c9a86
+
+	/// % de Fuera por Municipio en el semestre anterior.
+	measure '% de Fuera por Municipio Anterior' =
+			IF (
+			    HASONEVALUE ( Dim_Calendario[periodo] ),
+			    CALCULATE ( [% de Fuera por Municipio], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) )
+			)
+		formatString: 0.0 %
+		displayFolder: Dashboard\KPI
+		lineageTag: f8277b2b-6126-416a-a7fb-1db6cbd89142
+
+	/// Título del proyecto que aparece en la portada. PROVISIONAL: para cambiarlo, edita solo el texto entre comillas y guarda.
+	measure 'Título Proyecto' = "Arte y Cultura en cifras"
+		displayFolder: Dashboard\Textos
+		lineageTag: 6840ef75-fe19-453e-a0b8-b2f50bbf5c84
+
+	/// "Con datos de <primer periodo> a <último periodo>", calculado con los periodos que tienen inscripciones. No depende de los filtros.
+	measure 'Texto Fecha Corte' =
+			VAR per =
+			    CALCULATETABLE (
+			        SUMMARIZE ( Fact_Inscripciones, Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_orden] ),
+			        REMOVEFILTERS ()
+			    )
+			VAR ini = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], ASC ), Dim_Calendario[periodo_nombre] )
+			VAR fin = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], DESC ), Dim_Calendario[periodo_nombre] )
+			RETURN
+			    IF ( ini = fin, "Con datos de " & ini, "Con datos de " & ini & " a " & fin )
+		displayFolder: Dashboard\Textos
+		lineageTag: ac4c1cda-6dc5-472b-8fa3-d2edc8968b97
+
+	/// "Leyendo 2025-2 frente a 2025-1 · 221 inscripciones · 200 personas" según la selección.
+	measure 'Texto Contexto' =
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR i = COALESCE ( [Total Inscripciones], 0 )
+			VAR p = COALESCE ( [Personas Distintas], 0 )
+			RETURN
+			    IF (
+			        NOT HASONEVALUE ( Dim_Calendario[periodo_nombre] ),
+			        "Todos los semestres",
+			        "Leyendo " & per & IF ( ISBLANK ( ant ), " (sin semestre previo)", " frente a " & ant )
+			    )
+			        & " · " & FORMAT ( i, "#,0" ) & " inscripciones · " & FORMAT ( p, "#,0" ) & " personas"
+		displayFolder: Dashboard\Textos
+		lineageTag: b26e143d-632a-4d96-917f-e372d42bd7db
+
+	/// Base de las series: inscripciones de cada semestre con datos, en orden ("308 → 221").
+	measure 'Texto n Serie' =
+			VAR t = FILTER ( ADDCOLUMNS ( Eje_Periodo, "@i", [Inscripciones (serie)] ), NOT ISBLANK ( [@i] ) )
+			RETURN
+			    CONCATENATEX ( t, FORMAT ( [@i], "#,0" ), " → ", Eje_Periodo[periodo_orden], ASC )
+		displayFolder: Dashboard\Textos
+		lineageTag: 34008936-eeeb-4a0d-83b6-5956deb8bc8d
+
+	/// Subtítulo del gráfico de inscripciones por semestre y disciplina.
+	measure 'Subtítulo Serie Inscripciones' =
+			"Todos los semestres; no cambia con el filtro de semestre · n = " & [Texto n Serie]
+			    & IF ( HASONEVALUE ( Dim_Calendario[periodo_nombre] ), " · seleccionado: " & [Periodo Seleccionado], "" )
+		displayFolder: Dashboard\Textos
+		lineageTag: 74333a09-fffc-4f15-ad77-59eaf7e13df1
+
+	/// Subtítulo del gráfico de personas frente al semestre anterior.
+	measure 'Subtítulo Serie Personas' =
+			"Personas distintas por semestre · punteada: semestre anterior"
+			    & IF ( HASONEVALUE ( Dim_Calendario[periodo_nombre] ), " · seleccionado: " & [Periodo Seleccionado], "" )
+		displayFolder: Dashboard\Textos
+		lineageTag: 17a4e08a-d659-44b5-b18a-126c00f94da2
+
+	/// Subtítulo del anillo de procedencia.
+	measure 'Subtítulo Procedencia' =
+			VAR pc = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 4 )
+			RETURN
+			    "Inscripciones de " & [Periodo Seleccionado] & " · n = " & FORMAT ( COALESCE ( [Total Inscripciones], 0 ), "#,0" )
+			        & IF ( pc > 0, " · " & pc & " por confirmar", "" )
+		displayFolder: Dashboard\Textos
+		lineageTag: b3049652-18a1-4564-9a2c-e7a37b3fb729
+
+	/// Subtítulo del gráfico de modalidad por semestre.
+	measure 'Subtítulo Modalidad' = "% de las inscripciones de cada semestre · n = " & [Texto n Serie]
+		displayFolder: Dashboard\Textos
+		lineageTag: ab9db3c6-5e7a-40b2-93af-67af5debf697
+
+	/// Subtítulo del gráfico de procedencia por semestre.
+	measure 'Subtítulo Procedencia Serie' = "% de las inscripciones de cada semestre · n = " & [Texto n Serie]
+		displayFolder: Dashboard\Textos
+		lineageTag: 5a5ee255-32d1-45c3-bc9d-a5200702197e
+
+	/// Subtítulo de la matriz de oferta.
+	measure 'Subtítulo Matriz' = "Inscripciones por semestre · variación frente al semestre anterior (verde crece, rojo cae) · n = " & [Texto n Serie]
+		displayFolder: Dashboard\Textos
+		lineageTag: 5735580b-ce73-4185-954c-614f3e552d31
+
+	/// Subtítulo del árbol de descomposición.
+	measure 'Subtítulo Árbol' = "Inscripciones de " & [Periodo Seleccionado] & " · n = " & FORMAT ( COALESCE ( [Total Inscripciones], 0 ), "#,0" ) & " · usa + para abrir cada nivel"
+		displayFolder: Dashboard\Textos
+		lineageTag: bad0ab34-8356-47aa-9e14-9d95cf9b18a5
+
+	/// Subtítulo del gráfico de disciplinas con métrica intercambiable.
+	measure 'Subtítulo Métrica' = "Disciplinas en " & [Periodo Seleccionado] & " · la línea marca el promedio · n = " & FORMAT ( COALESCE ( [Personas Distintas], 0 ), "#,0" ) & " personas"
+		displayFolder: Dashboard\Textos
+		lineageTag: 5bea0619-fd5e-4104-bbed-e8acbd0c7166
+
+	/// Subtítulo de la pirámide de edad y sexo.
+	measure 'Subtítulo Pirámide' =
+			VAR base =
+			    CALCULATE ( [Personas Distintas], Dim_Persona[sexo] IN { "Mujer", "Hombre" }, Fact_Inscripciones[rango_edad] <> "Sin dato" )
+			RETURN
+			    "% de " & FORMAT ( COALESCE ( base, 0 ), "#,0" ) & " personas con sexo y edad · " & [Periodo Seleccionado] & " · grupos < 5 ocultos"
+		displayFolder: Dashboard\Textos
+		lineageTag: 61022a2a-f979-4cda-8bc0-109b2eb7272f
+
+	/// Subtítulo del gráfico Ver por.
+	measure 'Subtítulo Ver Por' = "Personas de " & [Periodo Seleccionado] & " · n = " & FORMAT ( COALESCE ( [Personas Distintas], 0 ), "#,0" ) & " · grupos < 5 ocultos"
+		displayFolder: Dashboard\Textos
+		lineageTag: 5b4c7f9e-3220-4fc2-a75c-a74800e289aa
+
+	/// Subtítulo del cambio de participación por facultad.
+	measure 'Subtítulo Facultad' =
+			VAR ant = [Periodo Anterior]
+			VAR nB = CALCULATE ( [Personas Distintas], REMOVEFILTERS ( Dim_Programa ), NOT ( Dim_Programa[facultad_etiqueta] IN { "No aplica (no estudiante)", "Por confirmar" } ) )
+			VAR nA = CALCULATE ( [Personas Semestre Anterior], REMOVEFILTERS ( Dim_Programa ), NOT ( Dim_Programa[facultad_etiqueta] IN { "No aplica (no estudiante)", "Por confirmar" } ) )
+			RETURN
+			    IF (
+			        ISBLANK ( ant ) || ISBLANK ( nA ),
+			        "Sin semestre previo para comparar",
+			        "Puntos porcentuales, " & ant & " → " & [Periodo Seleccionado] & " · estudiantes con facultad · n = " & nA & " → " & COALESCE ( nB, 0 )
+			    )
+		displayFolder: Dashboard\Textos
+		lineageTag: f7757d01-0b46-4d7d-8b63-1d529598b526
+
+	/// Subtítulo de estamentos de no estudiantes: base y número de estamentos ocultos por tener menos de 5 personas.
+	measure 'Texto Estamentos Ocultos' =
+			VAR n = CALCULATE ( [Personas Distintas], Dim_Persona[comunidad] <> "Estudiante" )
+			VAR k =
+			    COUNTROWS (
+			        FILTER (
+			            CALCULATETABLE ( VALUES ( Dim_Persona[comunidad] ), Dim_Persona[comunidad] <> "Estudiante" ),
+			            VAR p = [Personas Distintas] RETURN p > 0 && p < 5
+			        )
+			    )
+			RETURN
+			    "No estudiantes de " & [Periodo Seleccionado] & " · n = " & FORMAT ( COALESCE ( n, 0 ), "#,0" )
+			        & IF ( k > 0, " · " & k & IF ( k = 1, " estamento oculto", " estamentos ocultos" ) & " (< 5 personas)", "" )
+		displayFolder: Dashboard\Textos
+		lineageTag: fad91011-9cc8-4e21-acef-89130c8ecc57
+
+	/// Subtítulo de municipios fuera de Florencia.
+	measure 'Subtítulo Municipios' =
+			VAR ant = [Periodo Anterior]
+			VAR b = CALCULATE ( [Total Inscripciones], REMOVEFILTERS ( Dim_Ubicacion ), Dim_Ubicacion[procedencia_orden] <> 1 )
+			VAR a =
+			    IF (
+			        HASONEVALUE ( Dim_Calendario[periodo] ),
+			        CALCULATE ( [Total Inscripciones], REMOVEFILTERS ( Dim_Ubicacion ), Dim_Ubicacion[procedencia_orden] <> 1, DATEADD ( Dim_Calendario[fecha], -6, MONTH ) )
+			    )
+			RETURN
+			    "% de las inscripciones de fuera de Florencia · "
+			        & IF (
+			            ISBLANK ( a ),
+			            [Periodo Seleccionado] & " (n = " & COALESCE ( b, 0 ) & ")",
+			            "gris " & ant & " (n = " & a & ") · verde " & [Periodo Seleccionado] & " (n = " & COALESCE ( b, 0 ) & ")"
+			        )
+		displayFolder: Dashboard\Textos
+		lineageTag: ea671779-c397-4cd9-88ba-db8a38db57bd
+
+	/// Subtítulo de personas que continúan y nuevas por disciplina.
+	measure 'Subtítulo Continúan Nuevas' = "Personas de " & [Periodo Seleccionado] & " por disciplina · n = " & FORMAT ( COALESCE ( [Personas Distintas], 0 ), "#,0" ) & " · una persona puede estar en dos disciplinas"
+		displayFolder: Dashboard\Textos
+		lineageTag: 44566f28-36b7-4d69-a0c2-146553a0a7f1
+
+	/// Subtítulo del gráfico de correcciones del ETL.
+	measure 'Subtítulo Correcciones' = "Inscripciones con cada corrección · n = " & FORMAT ( CALCULATE ( [Total Inscripciones], REMOVEFILTERS () ), "#,0" ) & " · una inscripción puede tener varias"
+		displayFolder: Dashboard\Textos
+		lineageTag: 3bfe707e-338a-47cc-aa16-8163a82c7bb8
+
+	/// Etiqueta "+2,8 pp · 69→15" para el cambio por facultad; las bases de 1 a 4 personas se muestran como "<5".
+	measure 'Etiqueta Cambio Facultad' =
+			VAR v = [Cambio Participación Facultad (pp)]
+			VAR nA = COALESCE ( [Personas Semestre Anterior], 0 )
+			VAR nB = COALESCE ( [Personas Distintas], 0 )
+			VAR tA = IF ( nA > 0 && nA < 5, "<5", FORMAT ( nA, "0" ) )
+			VAR tB = IF ( nB > 0 && nB < 5, "<5", FORMAT ( nB, "0" ) )
+			RETURN
+			    IF ( NOT ISBLANK ( v ), FORMAT ( v, "+0.0;-0.0;0.0" ) & " pp · " & tA & "→" & tB )
+		displayFolder: Dashboard\Textos
+		lineageTag: 7e979b7b-91ff-46c0-9ff7-846f191edbb6
+
+	/// Etiqueta "12,2 % · +3,2 pp" para municipios fuera de Florencia.
+	measure 'Etiqueta Municipio' =
+			VAR a = [% de Fuera por Municipio]
+			VAR b = [% de Fuera por Municipio Anterior]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( a ),
+			        FORMAT ( a, "0.0 %" ) & IF ( ISBLANK ( b ), "", " · " & FORMAT ( ( a - b ) * 100, "+0.0;-0.0;0.0" ) & " pp" )
+			    )
+		displayFolder: Dashboard\Textos
+		lineageTag: 0871d34c-444d-43c7-a6a5-9debadc9ddd8
+
+	/// Inscripciones con municipio preciso (es_municipio); tamaño de las burbujas del mapa.
+	measure 'Inscripciones Mapa' = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[es_municipio] = TRUE () )
+		formatString: #,0
+		displayFolder: Dashboard\Mapa
+		lineageTag: 05a4cfb5-059a-4b8a-9c24-c1be26545f6d
+
+	/// Personas con municipio preciso, para la información sobre herramientas del mapa.
+	measure 'Personas Mapa' = CALCULATE ( [Personas Distintas], Dim_Ubicacion[es_municipio] = TRUE () )
+		formatString: #,0
+		displayFolder: Dashboard\Mapa
+		lineageTag: c00c57f5-2124-4abe-bb93-3f52eedaf70b
+
+	/// Subtítulo del mapa: qué mide y cuántas inscripciones no se dibujan por no tener municipio preciso.
+	measure 'Texto Mapa Excluidos' =
+			VAR n = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[es_municipio] = FALSE () )
+			RETURN
+			    "Tamaño: inscripciones de " & [Periodo Seleccionado] & " · n = " & FORMAT ( COALESCE ( [Inscripciones Mapa], 0 ), "#,0" )
+			        & IF ( n > 0, " · " & n & " sin municipio preciso no se dibujan", "" )
+		displayFolder: Dashboard\Mapa
+		lineageTag: 8c167d99-6d22-44bc-aec8-aa2d8bb44eb6
+
+	/// Estilo CSS compartido (v3): fila flexible de tarjetas KPI, con 5 px abajo para la sombra.
+	measure 'CSS Fila KPI' = "display:flex;gap:12px;height:100%;width:100%;box-sizing:border-box;padding:0 0 5px 0;font-family:Segoe UI,sans-serif;color:#17231C"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: e50f71dd-6556-4550-99a8-11c25f1f57f6
+
+	/// Estilo CSS compartido (v3): tarjeta KPI blanca, borde de 1 px, radio 12 y sombra suave.
+	measure 'CSS Tarjeta KPI' = "flex:1 1 0;min-width:0;background:#FFFFFF;border:1px solid #E1E8E4;border-radius:12px;box-shadow:0 2px 5px rgba(14,77,44,.07);padding:10px 16px 9px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 037512d1-b504-48d2-81ac-af54f57cbc76
+
+	/// Estilo CSS compartido (v3): etiqueta de la tarjeta KPI.
+	measure 'CSS Título KPI' = "font-size:12.5px;font-weight:600;color:#56665D;line-height:1.2;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: a2fe41e2-669f-4281-bdb2-be8578c7e57e
+
+	/// Estilo CSS compartido (v3): cifra grande en Bahnschrift.
+	measure 'CSS Valor KPI' = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:40px;font-weight:600;color:#0E4D2C;line-height:.95;white-space:nowrap"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 79d59a7d-33bc-4408-8619-1419afe7b43e
+
+	/// Estilo CSS compartido (v3): línea de base gris de la tarjeta KPI.
+	measure 'CSS Base KPI' = "font-size:11px;color:#8A9A90;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: cc1fbb0e-20dc-4601-a4c7-7764f09e402d
+
+	/// Estilo CSS compartido (v3): área de contenido de un panel HTML. El fondo, el borde y la sombra los pone el contenedor del visual (tema).
+	measure 'CSS Tarjeta' = "height:100%;box-sizing:border-box;padding:12px 16px;font-family:Segoe UI,sans-serif;color:#17231C;overflow:hidden"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: e73bc806-d8f9-447b-8685-4a407967fb16
+
+	/// Estilo CSS compartido (v3): título de panel en Bahnschrift de 15 px.
+	measure 'CSS Título Tarjeta' = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:15px;font-weight:600;color:#17231C;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 27811043-1785-46fc-8326-a96881648936
+
+	/// Estilo CSS compartido (v3): subtítulo gris (usar poco).
+	measure 'CSS Subtítulo Tarjeta' = "font-size:11.5px;color:#8A9A90;line-height:1.3;margin:2px 0 8px 0"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: ee6336a6-04da-4c60-8646-f4f23f11ca3c
+
+	/// Estilo CSS compartido (v3): píldora redondeada.
+	measure 'CSS Píldora' = "display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.35;flex:none"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: be7261be-081f-4927-a473-02247a9ef5f1
+
+	/// Píldora verde: sube.
+	measure 'CSS Píldora Verde' = [CSS Píldora] & ";background:#E5F2EA;color:#1E7B45"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: e416304b-a381-4e91-b8f8-34ab95faf7bc
+
+	/// Píldora roja: baja.
+	measure 'CSS Píldora Roja' = [CSS Píldora] & ";background:#FBE7E4;color:#C0392B"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 6edf39a5-f040-4c40-b113-bec3379a8eb5
+
+	/// Píldora neutra.
+	measure 'CSS Píldora Neutra' = [CSS Píldora] & ";background:#EEF2EF;color:#4A5A51"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 0b6b10c5-1e76-451e-8b60-42357f0ab491
+
+	/// Píldora gris: sin comparación.
+	measure 'CSS Píldora Gris' = [CSS Píldora] & ";background:#F1F3F2;color:#8A9A90;font-weight:400"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 3dca2e55-7691-40d0-8ecd-2a07dc4d0d33
+
+	/// Etiqueta de estado Revisar (ámbar).
+	measure 'CSS Píldora Ámbar' = [CSS Píldora] & ";background:#FBF0D9;color:#9A6400"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 7225dc32-5f9f-4385-ba2c-ed242633e180
+
+	/// Etiqueta de estado Sin datos (gris con borde punteado).
+	measure 'CSS Píldora Sin Datos' = [CSS Píldora] & ";background:#FFFFFF;color:#8A9A90;border:1px dashed #B7C4BC;font-weight:400"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: f41cdcc2-dd1f-45b8-b200-ec33ad999d48
+
+	/// Mensaje amable cuando la selección no tiene datos.
+	measure 'HTML Sin Registros' = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Sin registros para esta selección</div>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: d137f2a9-5fd9-4978-889d-9e7056d8afc0
+
+	/// Píldora verde oscura con los semestres disponibles (primero → último).
+	measure 'HTML Fecha Corte' =
+			VAR per =
+			    CALCULATETABLE (
+			        SUMMARIZE ( Fact_Inscripciones, Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_orden] ),
+			        REMOVEFILTERS ()
+			    )
+			VAR ini = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], ASC ), Dim_Calendario[periodo_nombre] )
+			VAR fin = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], DESC ), Dim_Calendario[periodo_nombre] )
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;background:#0E4D2C;border-radius:10px;color:#FFFFFF;font-family:Segoe UI,sans-serif;display:flex;flex-direction:column;justify-content:center;padding:0 14px'>"
+			        & "<div style='font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:#CFE6D7;line-height:1.3'>Datos disponibles</div>"
+			        & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap'>" & IF ( ini = fin, ini, ini & " → " & fin ) & "</div></div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: b2ac7216-daf1-4634-bf98-b372f5c03758
+
+	/// Texto de contexto de la banda de filtros: semestre leído, comparación, inscripciones, personas y filtros activos.
+	measure 'HTML Contexto' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR i = COALESCE ( [Total Inscripciones], 0 )
+			VAR p = COALESCE ( [Personas Distintas], 0 )
+			VAR f =
+			    CONCATENATEX (
+			        FILTER (
+			            DATATABLE ( "n", STRING, "k", INTEGER, { { "disciplina", 1 }, { "modalidad", 2 }, { "estamento", 3 }, { "facultad", 4 } } ),
+			            SWITCH (
+			                [k],
+			                1, ISFILTERED ( Dim_Oferta[disciplina] ),
+			                2, ISFILTERED ( Dim_Oferta[modalidad] ),
+			                3, ISFILTERED ( Dim_Persona[comunidad] ),
+			                4, ISFILTERED ( Dim_Programa[facultad_etiqueta] )
+			            )
+			        ),
+			        [n], ", ", [k], ASC
+			    )
+			VAR l1 =
+			    IF (
+			        uno,
+			        "Leyendo <b>" & per & "</b>" & IF ( ISBLANK ( ant ), " · sin semestre previo", " frente a <b>" & ant & "</b>" ),
+			        "<b>Todos los semestres</b>"
+			    )
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;background:#FFFFFF;border-radius:6px;font-family:Segoe UI,Arial,sans-serif;display:flex;flex-direction:column;justify-content:center;padding:2px 10px;color:#1F2A24'>"
+			        & "<div style='font-size:12px;line-height:1.15;white-space:nowrap'>" & l1 & "</div>"
+			        & "<div style='font-size:11px;line-height:1.2;color:#5B6B62;white-space:nowrap'>" & FORMAT ( i, "#,0" ) & " inscripciones · " & FORMAT ( p, "#,0" ) & " personas</div>"
+			        & IF ( f <> "", "<div style='font-size:10px;line-height:1.15;color:#9A6400;white-space:nowrap'>Filtrado por: " & f & "</div>", "" )
+			        & "</div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 8430e477-338a-46f1-a334-6f48f8f1b665
+
+	/// Fila de 4 tarjetas de Resumen (v3): personas (con variación comparable), inscripciones, acumulado del año (DATESYTD) y continuidad; mini serie de los últimos 6 semestres hasta el elegido.
+	measure 'HTML KPI Resumen' =
+			VAR hay = NOT ISBLANK ( [Total Inscripciones] ) || NOT ISBLANK ( [Inscripciones Semestre Anterior] )
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR ordSel = IF ( uno, MAX ( Dim_Calendario[periodo_orden] ) )
+			VAR ult6 = TOPN ( 6, FILTER ( ALL ( Eje_Periodo[periodo_nombre], Eje_Periodo[periodo_orden] ), Eje_Periodo[periodo_orden] <= ordSel ), Eje_Periodo[periodo_orden], DESC )
+			VAR S = ADDCOLUMNS ( ult6, "@p", [Personas (serie)], "@i", [Inscripciones (serie)], "@y", [Personas Acumuladas Año (serie)], "@k", RANKX ( ult6, Eje_Periodo[periodo_orden], , ASC, DENSE ) )
+			VAR nS = COUNTROWS ( S )
+			VAR gp = IF ( nS <= 2, 8, IF ( nS <= 4, 5, 3 ) )
+			VAR bw = MIN ( 16, INT ( ( 56 - ( nS - 1 ) * gp ) / MAX ( nS, 1 ) ) )
+			VAR x0 = INT ( ( 60 - ( nS * bw + ( nS - 1 ) * gp ) ) / 2 )
+			VAR primero = MINX ( FILTER ( S, [@k] = 1 ), RIGHT ( Eje_Periodo[periodo_nombre], 4 ) )
+			VAR txt = "font-size='8.5' text-anchor='middle' font-family='Segoe UI'"
+			VAR etq =
+			    IF ( nS = 1,
+			        "<text x='30' y='39' " & txt & " fill='#56665D' font-weight='600'>" & RIGHT ( per, 4 ) & "</text>",
+			        "<text x='" & x0 + INT ( bw / 2 ) & "' y='39' " & txt & " fill='#8A9A90'>" & primero & "</text><text x='" & x0 + ( nS - 1 ) * ( bw + gp ) + INT ( bw / 2 ) & "' y='39' " & txt & " fill='#56665D' font-weight='600'>" & RIGHT ( per, 4 ) & "</text>" )
+			VAR mxP = MAXX ( S, [@p] )
+			VAR mxI = MAXX ( S, [@i] )
+			VAR mxY = MAXX ( S, [@y] )
+			VAR barP = CONCATENATEX ( S, VAR h = MAX ( 2, INT ( 28 * DIVIDE ( [@p], mxP ) + 0.5 ) ) RETURN IF ( NOT ISBLANK ( [@p] ), "<rect x='" & x0 + ( [@k] - 1 ) * ( bw + gp ) & "' y='" & 30 - h & "' width='" & bw & "' height='" & h & "' rx='2.5' fill='" & IF ( [@k] = nS, "#1E7B45", "#C5D0CA" ) & "'/>" ), "", [@k], ASC )
+			VAR barI = CONCATENATEX ( S, VAR h = MAX ( 2, INT ( 28 * DIVIDE ( [@i], mxI ) + 0.5 ) ) RETURN IF ( NOT ISBLANK ( [@i] ), "<rect x='" & x0 + ( [@k] - 1 ) * ( bw + gp ) & "' y='" & 30 - h & "' width='" & bw & "' height='" & h & "' rx='2.5' fill='" & IF ( [@k] = nS, "#1E7B45", "#C5D0CA" ) & "'/>" ), "", [@k], ASC )
+			VAR barY = CONCATENATEX ( S, VAR h = MAX ( 2, INT ( 28 * DIVIDE ( [@y], mxY ) + 0.5 ) ) RETURN IF ( NOT ISBLANK ( [@y] ), "<rect x='" & x0 + ( [@k] - 1 ) * ( bw + gp ) & "' y='" & 30 - h & "' width='" & bw & "' height='" & h & "' rx='2.5' fill='" & IF ( [@k] = nS, "#1E7B45", "#A8D5BA" ) & "'/>" ), "", [@k], ASC )
+			VAR svgA = "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'>"
+			VAR mini1 = IF ( uno && nS > 0, svgA & barP & etq & "</svg>" )
+			VAR mini2 = IF ( uno && nS > 0, svgA & barI & etq & "</svg>" )
+			VAR mini3 = IF ( uno && nS > 0, svgA & barY & etq & "</svg>" )
+			VAR sT = [CSS Tarjeta KPI]
+			VAR sTi = [CSS Título KPI]
+			VAR sV = [CSS Valor KPI]
+			VAR sB = [CSS Base KPI]
+			VAR sH = "display:flex;align-items:center;gap:8px"
+			VAR sM = "display:flex;align-items:flex-end;justify-content:space-between;gap:8px"
+			VAR caja = "<span style='" & [CSS Caja Ícono] & "'>"
+			VAR pV = [CSS Píldora Verde]
+			VAR pR = [CSS Píldora Roja]
+			VAR pN = [CSS Píldora Neutra]
+			VAR pG = [CSS Píldora Gris]
+			VAR gris = "<span style='" & pG & "'>" & IF ( uno, "sin previo", "total" ) & "</span>"
+			VAR sinDatos = "<span style='" & pG & "'>sin datos</span>"
+			-- 1 · Personas (con variación comparable cuando alguna disciplina no tiene datos en ambos semestres)
+			VAR p = [Personas Distintas]
+			VAR pAnt = [Personas Semestre Anterior]
+			VAR dP = [% Var Personas vs Semestre Anterior]
+			VAR vc = [% Var Personas Comparable]
+			VAR pill1 =
+			    IF ( ISBLANK ( dP ), IF ( uno && ISBLANK ( p ) && NOT ISBLANK ( pAnt ), sinDatos, gris ),
+			        "<span style='" & IF ( dP > 0, pV, IF ( dP < 0, pR, pN ) ) & "'>" & IF ( dP > 0, "▲ ", IF ( dP < 0, "▼ ", "= " ) ) & FORMAT ( ABS ( dP ), "0.0 %" ) & "</span>" )
+			VAR comp = IF ( NOT ISBLANK ( vc ) && NOT ISBLANK ( dP ) && ABS ( vc - dP ) > 0.0005, " · comparable " & SUBSTITUTE ( FORMAT ( vc, "+0.0 %;-0.0 %;0.0 %" ), "-", "−" ) )
+			VAR f1 = IF ( ISBLANK ( pAnt ), IF ( uno, "personas distintas en " & per, "personas distintas" ), FORMAT ( pAnt, "#,0" ) & " en " & ant & comp )
+			VAR c1 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Personas] & "</span><span style='" & sTi & "'>Personas</span>" & pill1 & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( p, 0 ), "#,0" ) & "</span>" & mini1 & "</div>"
+			        & "<div style='" & sB & "'>" & f1 & "</div></div>"
+			-- 2 · Inscripciones
+			VAR i = [Total Inscripciones]
+			VAR iAnt = [Inscripciones Semestre Anterior]
+			VAR dI = [% Var Inscripciones vs Semestre Anterior]
+			VAR pill2 =
+			    IF ( ISBLANK ( dI ), IF ( uno && ISBLANK ( i ) && NOT ISBLANK ( iAnt ), sinDatos, gris ),
+			        "<span style='" & IF ( dI > 0, pV, IF ( dI < 0, pR, pN ) ) & "'>" & IF ( dI > 0, "▲ ", IF ( dI < 0, "▼ ", "= " ) ) & FORMAT ( ABS ( dI ), "0.0 %" ) & "</span>" )
+			VAR ipp = FORMAT ( [Inscripciones por Persona], "0.00" )
+			VAR tPP = IF ( ISBLANK ( i ), "", ipp & " por persona" )
+			VAR f2 = IF ( ISBLANK ( iAnt ), tPP, FORMAT ( iAnt, "#,0" ) & " en " & ant & IF ( tPP <> "", " · " & tPP ) )
+			VAR c2 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Inscripciones] & "</span><span style='" & sTi & "'>Inscripciones</span>" & pill2 & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( i, 0 ), "#,0" ) & "</span>" & mini2 & "</div>"
+			        & "<div style='" & sB & "'>" & f2 & "</div></div>"
+			-- 3 · Acumulado del año (DATESYTD / TOTALYTD)
+			VAR yr = YEAR ( MAX ( Dim_Calendario[fecha] ) )
+			VAR yP = [Personas Acumuladas Año]
+			VAR yI = [Inscripciones Acumuladas Año]
+			VAR c3 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Calendario] & "</span><span style='" & sTi & "'>Acumulado " & yr & "</span><span style='" & [CSS Etiqueta DAX] & "'>DATESYTD</span></div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( yP, 0 ), "#,0" ) & "</span>" & mini3 & "</div>"
+			        & "<div style='" & sB & "'>personas distintas · " & FORMAT ( COALESCE ( yI, 0 ), "#,0" ) & " inscripciones</div></div>"
+			-- 4 · Continuidad
+			VAR ct = [% Continuidad]
+			VAR cC = [Personas que Continúan]
+			VAR dash = INT ( 107 * COALESCE ( ct, 0 ) + 0.5 )
+			VAR ring =
+			    "<svg width='44' height='44' viewBox='0 0 44 44' style='flex:none'><circle cx='22' cy='22' r='17' fill='none' stroke='#E5F2EA' stroke-width='7'/>"
+			        & IF ( ISBLANK ( ct ), "", "<circle cx='22' cy='22' r='17' fill='none' stroke='#1E7B45' stroke-width='7' stroke-linecap='round' stroke-dasharray='" & dash & " 107' transform='rotate(-90 22 22)'/>" )
+			        & "</svg>"
+			VAR sinActual = uno && ISBLANK ( p ) && NOT ISBLANK ( pAnt )
+			VAR pill4 = IF ( ISBLANK ( ct ), IF ( sinActual, sinDatos, gris ), "<span style='" & pN & "'>" & FORMAT ( cC, "#,0" ) & " de " & FORMAT ( pAnt, "#,0" ) & "</span>" )
+			VAR v4 = IF ( ISBLANK ( ct ), "<span style='color:#B7C4BC'>—</span>", FORMAT ( ct * 100, "0.0" ) & "<span style='font-size:24px'> %</span>" )
+			VAR f4 = IF ( ISBLANK ( ct ), IF ( sinActual, "sin registros en " & per, IF ( uno, "se mide desde el 2.º semestre", "elige un semestre" ) ), "volvieron de " & ant )
+			VAR c4 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Continuidad] & "</span><span style='" & sTi & "'>Continuidad</span>" & pill4 & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & v4 & "</span>" & ring & "</div>"
+			        & "<div style='" & sB & "'>" & f4 & "</div></div>"
+			RETURN
+			    IF ( NOT hay, [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )
+		displayFolder: Dashboard\HTML
+		lineageTag: cafe6e4e-8b82-496c-b49a-8f3aa4ebf831
+
+	/// Fila de 4 tarjetas de Disciplinas (v3): inscripciones, grupos activos, personas en 2 o más disciplinas y disciplinas con datos (k de K).
+	measure 'HTML KPI Disciplinas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR hayAnt = uno && NOT ISBLANK ( ant )
+			VAR ordSel = IF ( uno, MAX ( Dim_Calendario[periodo_orden] ) )
+			VAR ult6 = TOPN ( 6, FILTER ( ALL ( Eje_Periodo[periodo_nombre], Eje_Periodo[periodo_orden] ), Eje_Periodo[periodo_orden] <= ordSel ), Eje_Periodo[periodo_orden], DESC )
+			VAR S = ADDCOLUMNS ( ult6, "@i", [Inscripciones (serie)], "@g", [Grupos Activos (serie)], "@k", RANKX ( ult6, Eje_Periodo[periodo_orden], , ASC, DENSE ) )
+			VAR nS = COUNTROWS ( S )
+			VAR gp = IF ( nS <= 2, 8, IF ( nS <= 4, 5, 3 ) )
+			VAR bw = MIN ( 16, INT ( ( 56 - ( nS - 1 ) * gp ) / MAX ( nS, 1 ) ) )
+			VAR x0 = INT ( ( 60 - ( nS * bw + ( nS - 1 ) * gp ) ) / 2 )
+			VAR primero = MINX ( FILTER ( S, [@k] = 1 ), RIGHT ( Eje_Periodo[periodo_nombre], 4 ) )
+			VAR txt = "font-size='8.5' text-anchor='middle' font-family='Segoe UI'"
+			VAR etq =
+			    IF ( nS = 1,
+			        "<text x='30' y='39' " & txt & " fill='#56665D' font-weight='600'>" & RIGHT ( per, 4 ) & "</text>",
+			        "<text x='" & x0 + INT ( bw / 2 ) & "' y='39' " & txt & " fill='#8A9A90'>" & primero & "</text><text x='" & x0 + ( nS - 1 ) * ( bw + gp ) + INT ( bw / 2 ) & "' y='39' " & txt & " fill='#56665D' font-weight='600'>" & RIGHT ( per, 4 ) & "</text>" )
+			VAR mxI = MAXX ( S, [@i] )
+			VAR mxG = MAXX ( S, [@g] )
+			VAR barI = CONCATENATEX ( S, VAR h = MAX ( 2, INT ( 28 * DIVIDE ( [@i], mxI ) + 0.5 ) ) RETURN IF ( NOT ISBLANK ( [@i] ), "<rect x='" & x0 + ( [@k] - 1 ) * ( bw + gp ) & "' y='" & 30 - h & "' width='" & bw & "' height='" & h & "' rx='2.5' fill='" & IF ( [@k] = nS, "#1E7B45", "#C5D0CA" ) & "'/>" ), "", [@k], ASC )
+			VAR barG = CONCATENATEX ( S, VAR h = MAX ( 2, INT ( 28 * DIVIDE ( [@g], mxG ) + 0.5 ) ) RETURN IF ( NOT ISBLANK ( [@g] ), "<rect x='" & x0 + ( [@k] - 1 ) * ( bw + gp ) & "' y='" & 30 - h & "' width='" & bw & "' height='" & h & "' rx='2.5' fill='" & IF ( [@k] = nS, "#1E7B45", "#C5D0CA" ) & "'/>" ), "", [@k], ASC )
+			VAR svgA = "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'>"
+			VAR sT = [CSS Tarjeta KPI]
+			VAR sTi = [CSS Título KPI]
+			VAR sV = [CSS Valor KPI]
+			VAR sB = [CSS Base KPI]
+			VAR sH = "display:flex;align-items:center;gap:8px"
+			VAR sM = "display:flex;align-items:flex-end;justify-content:space-between;gap:8px"
+			VAR caja = "<span style='" & [CSS Caja Ícono] & "'>"
+			VAR pV = [CSS Píldora Verde]
+			VAR pR = [CSS Píldora Roja]
+			VAR pN = [CSS Píldora Neutra]
+			VAR pG = [CSS Píldora Gris]
+			VAR pA = [CSS Píldora] & ";background:#FBF0D9;color:#9A6400"
+			VAR gris = "<span style='" & pG & "'>" & IF ( uno, "sin previo", "total" ) & "</span>"
+			-- 1 · Inscripciones
+			VAR i = [Total Inscripciones]
+			VAR iAnt = [Inscripciones Semestre Anterior]
+			VAR dI = [% Var Inscripciones vs Semestre Anterior]
+			VAR sinDatos = "<span style='" & pG & "'>sin datos</span>"
+			VAR enPer = IF ( uno, " en " & per, " en todos los semestres" )
+			VAR pill1 = IF ( ISBLANK ( dI ), IF ( uno && ISBLANK ( i ) && NOT ISBLANK ( iAnt ), sinDatos, gris ), "<span style='" & IF ( dI > 0, pV, IF ( dI < 0, pR, pN ) ) & "'>" & IF ( dI > 0, "▲ ", IF ( dI < 0, "▼ ", "= " ) ) & FORMAT ( ABS ( dI ), "0.0 %" ) & "</span>" )
+			VAR c1 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Inscripciones] & "</span><span style='" & sTi & "'>Inscripciones</span>" & pill1 & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( i, 0 ), "#,0" ) & "</span>" & IF ( uno && nS > 0, svgA & barI & etq & "</svg>" ) & "</div>"
+			        & "<div style='" & sB & "'>" & IF ( ISBLANK ( iAnt ), "inscripciones" & enPer, FORMAT ( iAnt, "#,0" ) & " en " & ant ) & "</div></div>"
+			-- 2 · Grupos activos
+			VAR g = [Grupos Activos]
+			VAR gAnt = IF ( hayAnt, CALCULATE ( [Grupos Activos], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR gAnio = CALCULATE ( [Grupos Activos], DATESYTD ( Dim_Calendario[fecha] ) )
+			VAR dG = g - gAnt
+			VAR pill2 = IF ( ISBLANK ( gAnt ), gris, "<span style='" & IF ( dG > 0, pV, IF ( dG < 0, pR, pN ) ) & "'>" & IF ( dG > 0, "▲ +" & dG, IF ( dG < 0, "▼ " & SUBSTITUTE ( FORMAT ( dG, "0" ), "-", "−" ), "= igual" ) ) & "</span>" )
+			VAR c2 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Grupos] & "</span><span style='" & sTi & "'>Grupos activos</span>" & pill2 & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( g, 0 ), "#,0" ) & "</span>" & IF ( uno && nS > 0, svgA & barG & etq & "</svg>" ) & "</div>"
+			        & "<div style='" & sB & "'>" & IF ( ISBLANK ( gAnt ), FORMAT ( gAnio, "#,0" ) & " en " & YEAR ( MAX ( Dim_Calendario[fecha] ) ), FORMAT ( gAnt, "#,0" ) & " en " & ant & " · " & FORMAT ( gAnio, "#,0" ) & " en " & YEAR ( MAX ( Dim_Calendario[fecha] ) ) ) & "</div></div>"
+			-- 3 · Personas en varias disciplinas
+			VAR v = [Personas en Varias Disciplinas]
+			VAR p = [Personas Distintas]
+			VAR vAnt = IF ( hayAnt, CALCULATE ( [Personas en Varias Disciplinas], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR c3 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Varias] & "</span><span style='" & sTi & "'>En 2 o más disciplinas</span>" & IF ( NOT ISBLANK ( p ), "<span style='" & pN & "'>" & FORMAT ( DIVIDE ( v, p ), "0.0 %" ) & "</span>" ) & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( v, 0 ), "#,0" ) & "</span></div>"
+			        & "<div style='" & sB & "'>" & IF ( ISBLANK ( p ), "sin registros" & enPer, "de " & FORMAT ( p, "#,0" ) & " personas" ) & IF ( NOT ISBLANK ( vAnt ), " · " & FORMAT ( vAnt, "#,0" ) & " en " & ant ) & "</div></div>"
+			-- 4 · Disciplinas con datos (k de K)
+			VAR TD = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Oferta[disciplina] ), "@a", [Total Inscripciones], "@b", IF ( hayAnt, [Inscripciones Semestre Anterior] ) ), NOT ISBLANK ( [@a] ) || NOT ISBLANK ( [@b] ) )
+			VAR nTot = COUNTROWS ( TD )
+			VAR nCon = COALESCE ( COUNTROWS ( FILTER ( TD, NOT ISBLANK ( [@a] ) ) ), 0 )
+			VAR falt = FILTER ( TD, ISBLANK ( [@a] ) )
+			VAR nF = COUNTROWS ( falt )
+			VAR nombres = SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( falt, Dim_Oferta[disciplina], ", ", Dim_Oferta[disciplina], ASC ), "<", "&lt;" ), ">", "&gt;" )
+			VAR pill4 = IF ( nF > 0, "<span style='" & pA & "'>" & nF & " sin datos</span>", "<span style='" & pV & "'>todas</span>" )
+			VAR c4 =
+			    "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Disciplinas] & "</span><span style='" & sTi & "'>Disciplinas</span>" & pill4 & "</div>"
+			        & "<div style='" & sM & "'><span style='" & sV & "'>" & nCon & "<span style='font-size:22px;color:#8A9A90'> de " & nTot & "</span></span></div>"
+			        & "<div style='" & sB & "'>" & IF ( nF > 0, "Sin datos en " & per & ": " & nombres, "todas con datos" & enPer ) & "</div></div>"
+			RETURN
+			    IF ( ISBLANK ( i ) && ISBLANK ( iAnt ), [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )
+		displayFolder: Dashboard\HTML
+		lineageTag: 0faf410c-9498-40bc-84c8-311e2cbb8bf9
+
+	/// Fila de 5 KPI de Perfil con píldoras neutras en puntos porcentuales: % mujeres, % estudiantes, % con programa social, % víctima y edad promedio.
+	measure 'HTML KPI Perfil' =
+			VAR hay = NOT ISBLANK ( [Total Inscripciones] )
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR hayAnt = uno && NOT ISBLANK ( [Personas Semestre Anterior] )
+			VAR sT = [CSS Tarjeta KPI]
+			VAR sTi = [CSS Título KPI]
+			VAR sV = [CSS Valor KPI] & ";font-size:30px"
+			VAR sB = [CSS Base KPI]
+			VAR sF = "display:flex;align-items:center;gap:6px;white-space:nowrap"
+			VAR pN = [CSS Píldora Neutra] & ";font-size:11px;padding:2px 6px"
+			VAR pG = [CSS Píldora Gris] & ";font-size:11px;padding:2px 6px"
+			VAR sinPrevio = "<span style='" & pG & "'>" & IF ( uno, "sin semestre previo", "todos" ) & "</span>"
+			VAR m1 = [% Mujeres]
+			VAR m1b = IF ( hayAnt, CALCULATE ( [% Mujeres], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR d1 = IF ( NOT ISBLANK ( m1 ) && NOT ISBLANK ( m1b ), ( m1 - m1b ) * 100 )
+			VAR n1 = CALCULATE ( [Personas Distintas], Dim_Persona[sexo] IN { "Mujer", "Hombre" } )
+			VAR m2 = [% Estudiantes]
+			VAR m2b = IF ( hayAnt, CALCULATE ( [% Estudiantes], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR d2 = IF ( NOT ISBLANK ( m2 ) && NOT ISBLANK ( m2b ), ( m2 - m2b ) * 100 )
+			VAR m3 = [% Personas con Beneficio]
+			VAR m3b = IF ( hayAnt, CALCULATE ( [% Personas con Beneficio], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR d3 = IF ( NOT ISBLANK ( m3 ) && NOT ISBLANK ( m3b ), ( m3 - m3b ) * 100 )
+			VAR n3 = CALCULATE ( [Personas Distintas], NOT ISBLANK ( Dim_Persona[beneficio] ) )
+			VAR m4 = [% Victimas]
+			VAR m4b = IF ( hayAnt, CALCULATE ( [% Victimas], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR d4 = IF ( NOT ISBLANK ( m4 ) && NOT ISBLANK ( m4b ), ( m4 - m4b ) * 100 )
+			VAR n4 = CALCULATE ( [Personas Distintas], Dim_Persona[victima] IN { "Sí", "No" } )
+			VAR anio = SELECTEDVALUE ( Dim_Calendario[anio] )
+			VAR m4y = IF ( NOT ISBLANK ( anio ), CALCULATE ( [% Victimas], REMOVEFILTERS ( Dim_Calendario ), Dim_Calendario[anio] = anio ) )
+			VAR m5 = [Edad Promedio]
+			VAR m5b = IF ( hayAnt, CALCULATE ( [Edad Promedio], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR d5 = IF ( NOT ISBLANK ( m5 ) && NOT ISBLANK ( m5b ), m5 - m5b )
+			VAR pp1 = IF ( ISBLANK ( d1 ), sinPrevio, "<span style='" & pN & "'>" & IF ( d1 >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( d1, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+			VAR pp2 = IF ( ISBLANK ( d2 ), sinPrevio, "<span style='" & pN & "'>" & IF ( d2 >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( d2, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+			VAR pp3 = IF ( ISBLANK ( d3 ), sinPrevio, "<span style='" & pN & "'>" & IF ( d3 >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( d3, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+			VAR pp4 = IF ( ISBLANK ( d4 ), sinPrevio, "<span style='" & pN & "'>" & IF ( d4 >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( d4, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+			VAR pp5 = IF ( ISBLANK ( d5 ), sinPrevio, "<span style='" & pN & "'>" & IF ( d5 >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( d5, "+0.0;-0.0;0.0" ), "-", "−" ) & " años</span>" )
+			VAR fmt = "0.0 %"
+			VAR c1 = "<div style='" & sT & "'><div style='" & sTi & "'>Mujeres</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( m1 ), "—", FORMAT ( m1, fmt ) ) & "</span>" & pp1 & "</div><div style='" & sB & "'>n = " & FORMAT ( COALESCE ( n1, 0 ), "#,0" ) & " con sexo registrado</div></div>"
+			VAR c2 = "<div style='" & sT & "'><div style='" & sTi & "'>Estudiantes</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( m2 ), "—", FORMAT ( m2, fmt ) ) & "</span>" & pp2 & "</div><div style='" & sB & "'>n = " & FORMAT ( COALESCE ( [Personas Distintas], 0 ), "#,0" ) & " personas</div></div>"
+			VAR c3 = "<div style='" & sT & "'><div style='" & sTi & "'>Con programa social</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( m3 ), "—", FORMAT ( m3, fmt ) ) & "</span>" & pp3 & "</div><div style='" & sB & "'>n = " & FORMAT ( COALESCE ( n3, 0 ), "#,0" ) & " con el dato</div></div>"
+			VAR c4 = "<div style='" & sT & "'><div style='" & sTi & "'>Se declara víctima</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( m4 ), "—", FORMAT ( m4, fmt ) ) & "</span>" & pp4 & "</div><div style='" & sB & "'>n = " & FORMAT ( COALESCE ( n4, 0 ), "#,0" ) & IF ( ISBLANK ( m4y ), "", " · todo " & anio & ": " & FORMAT ( m4y, fmt ) ) & "</div></div>"
+			VAR c5 = "<div style='" & sT & "'><div style='" & sTi & "'>Edad promedio</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( m5 ), "—", FORMAT ( m5, "0.0" ) ) & "<span style='font-size:15px;font-weight:400;color:#5B6B62'> años</span></span>" & pp5 & "</div><div style='" & sB & "'>n = " & FORMAT ( COALESCE ( CALCULATE ( [Total Inscripciones], NOT ISBLANK ( Fact_Inscripciones[edad] ) ), 0 ), "#,0" ) & " inscripciones</div></div>"
+			RETURN
+			    IF ( NOT hay, [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & c5 & "</div>" )
+		displayFolder: Dashboard\HTML
+		lineageTag: 378bb291-6a73-440c-9ee9-0c6715a6cca8
+
+	/// Fila de 4 KPI de Procedencia: % fuera de Florencia, % fuera del Caquetá, municipios y departamentos, con lo excluido en la línea de base.
+	measure 'HTML KPI Procedencia' =
+			VAR hay = NOT ISBLANK ( [Total Inscripciones] )
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR hayAnt = uno && NOT ISBLANK ( [Personas Semestre Anterior] )
+			VAR sT = [CSS Tarjeta KPI]
+			VAR sTi = [CSS Título KPI]
+			VAR sV = [CSS Valor KPI]
+			VAR sB = [CSS Base KPI]
+			VAR sF = "display:flex;align-items:center;gap:8px;white-space:nowrap"
+			VAR pN = [CSS Píldora Neutra]
+			VAR pG = [CSS Píldora Gris]
+			VAR sinPrevio = "<span style='" & pG & "'>" & IF ( uno, "sin semestre previo", "todos los semestres" ) & "</span>"
+			VAR i = [Total Inscripciones]
+			VAR a = [% Fuera de Florencia]
+			VAR ab = IF ( hayAnt, CALCULATE ( [% Fuera de Florencia], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR da = IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( ab ), ( a - ab ) * 100 )
+			VAR na = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1 )
+			VAR b = [% Fuera del Caquetá]
+			VAR bb = IF ( hayAnt, CALCULATE ( [% Fuera del Caquetá], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR db = IF ( NOT ISBLANK ( b ) && NOT ISBLANK ( bb ), ( COALESCE ( b, 0 ) - bb ) * 100 )
+			VAR nb = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 3 )
+			VAR pc = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 4 )
+			VAR m = [Municipios Distintos]
+			VAR mb = IF ( hayAnt, CALCULATE ( [Municipios Distintos], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR sm = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[es_municipio] = FALSE () )
+			VAR d = [Departamentos Distintos]
+			VAR dbb = IF ( hayAnt, CALCULATE ( [Departamentos Distintos], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR pa = IF ( ISBLANK ( da ), sinPrevio, "<span style='" & pN & "'>" & IF ( da >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( da, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+			VAR pb = IF ( ISBLANK ( db ), sinPrevio, "<span style='" & pN & "'>" & IF ( db >= 0, "▲ ", "▼ " ) & SUBSTITUTE ( FORMAT ( db, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp</span>" )
+			VAR pm = IF ( ISBLANK ( mb ), sinPrevio, "<span style='" & pN & "'>antes " & FORMAT ( mb, "#,0" ) & "</span>" )
+			VAR pd = IF ( ISBLANK ( dbb ), sinPrevio, "<span style='" & pN & "'>antes " & FORMAT ( dbb, "#,0" ) & "</span>" )
+			VAR c1 = "<div style='" & sT & "'><div style='" & sTi & "'>Fuera de Florencia</div><div style='" & sF & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( a, 0 ), "0.0 %" ) & "</span>" & pa & "</div><div style='" & sB & "'>" & FORMAT ( COALESCE ( na, 0 ), "#,0" ) & " de " & FORMAT ( i, "#,0" ) & " inscripciones</div></div>"
+			VAR c2 = "<div style='" & sT & "'><div style='" & sTi & "'>Fuera del Caquetá</div><div style='" & sF & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( b, 0 ), "0.0 %" ) & "</span>" & pb & "</div><div style='" & sB & "'>" & FORMAT ( COALESCE ( nb, 0 ), "#,0" ) & " de " & FORMAT ( i, "#,0" ) & IF ( pc > 0, " · " & pc & " por confirmar", " inscripciones" ) & "</div></div>"
+			VAR c3 = "<div style='" & sT & "'><div style='" & sTi & "'>Municipios distintos</div><div style='" & sF & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( m, 0 ), "#,0" ) & "</span>" & pm & "</div><div style='" & sB & "'>" & IF ( sm > 0, sm & " sin municipio preciso", "Todas con municipio preciso" ) & "</div></div>"
+			VAR c4 = "<div style='" & sT & "'><div style='" & sTi & "'>Departamentos</div><div style='" & sF & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( d, 0 ), "#,0" ) & "</span>" & pd & "</div><div style='" & sB & "'>" & IF ( pc > 0, "Sin contar " & pc & " por confirmar", "Con departamento identificado" ) & "</div></div>"
+			RETURN
+			    IF ( NOT hay, [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )
+		displayFolder: Dashboard\HTML
+		lineageTag: e3d16046-11d2-43e6-a7a5-b48159fb0ec2
+
+	/// Fila de 4 KPI de Permanencia: personas del semestre anterior, continúan, no continúan y nuevas.
+	measure 'HTML KPI Permanencia' =
+			VAR hay = NOT ISBLANK ( [Total Inscripciones] )
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR sT = [CSS Tarjeta KPI]
+			VAR sTi = [CSS Título KPI]
+			VAR sV = [CSS Valor KPI]
+			VAR sB = [CSS Base KPI]
+			VAR sF = "display:flex;align-items:center;gap:8px;white-space:nowrap"
+			VAR pV = [CSS Píldora Verde]
+			VAR pR = [CSS Píldora Roja]
+			VAR pN = [CSS Píldora Neutra]
+			VAR pG = [CSS Píldora Gris]
+			VAR sinPrevio = "<span style='" & pG & "'>" & IF ( uno, "sin semestre previo", "todos los semestres" ) & "</span>"
+			VAR A = [Personas Semestre Anterior]
+			VAR C = [Personas que Continúan]
+			VAR X = [Personas que No Continúan]
+			VAR N = [Personas Nuevas]
+			VAR P = [Personas Distintas]
+			VAR c1 = "<div style='" & sT & "'><div style='" & sTi & "'>" & IF ( ISBLANK ( ant ), "Semestre anterior", "Personas en " & ant ) & "</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( A ), "—", FORMAT ( A, "#,0" ) ) & "</span>" & IF ( ISBLANK ( A ), sinPrevio, "" ) & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( A ), "No hay semestre anterior con datos", "Punto de partida" ) & "</div></div>"
+			VAR c2 = "<div style='" & sT & "'><div style='" & sTi & "'>Continúan</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( C ), "—", FORMAT ( C, "#,0" ) ) & "</span>" & IF ( ISBLANK ( C ), sinPrevio, "<span style='" & pV & "'>" & FORMAT ( [% Continuidad], "0.0 %" ) & "</span>" ) & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( C ), "Necesita un semestre anterior", "Volvieron en " & per ) & "</div></div>"
+			VAR c3 = "<div style='" & sT & "'><div style='" & sTi & "'>No continúan</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( X ), "—", FORMAT ( X, "#,0" ) ) & "</span>" & IF ( ISBLANK ( X ), sinPrevio, "<span style='" & pR & "'>" & FORMAT ( [% No Continúan], "0.0 %" ) & "</span>" ) & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( X ), "Necesita un semestre anterior", "No se inscribieron en " & per ) & "</div></div>"
+			VAR c4 = "<div style='" & sT & "'><div style='" & sTi & "'>Nuevas</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( N ), "—", FORMAT ( N, "#,0" ) ) & "</span>" & IF ( ISBLANK ( N ), sinPrevio, "<span style='" & pN & "'>" & FORMAT ( [% Personas Nuevas], "0 %" ) & "</span>" ) & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( N ), "Necesita un semestre anterior", "de las " & FORMAT ( P, "#,0" ) & " personas de " & per ) & "</div></div>"
+			RETURN
+			    IF ( NOT hay, [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )
+		displayFolder: Dashboard\HTML
+		lineageTag: 6da8f97c-5c9e-449c-be13-1d037dc1180a
+
+	/// Fila de 4 KPI de la Ficha del grupo artístico: personas, inscripciones, continuidad del grupo y personas nuevas.
+	measure 'HTML KPI Grupo' =
+			VAR hay = NOT ISBLANK ( [Total Inscripciones] )
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR sT = [CSS Tarjeta KPI]
+			VAR sTi = [CSS Título KPI]
+			VAR sV = [CSS Valor KPI]
+			VAR sB = [CSS Base KPI]
+			VAR sF = "display:flex;align-items:center;gap:8px;white-space:nowrap"
+			VAR pV = [CSS Píldora Verde]
+			VAR pR = [CSS Píldora Roja]
+			VAR pN = [CSS Píldora Neutra]
+			VAR pG = [CSS Píldora Gris]
+			VAR sinPrevio = "<span style='" & pG & "'>" & IF ( uno, "sin semestre previo", "todos los semestres" ) & "</span>"
+			VAR p = [Personas Distintas]
+			VAR dP = [% Var Personas vs Semestre Anterior]
+			VAR i = [Total Inscripciones]
+			VAR dI = [% Var Inscripciones vs Semestre Anterior]
+			VAR ct = [% Continuidad]
+			VAR N = [Personas Nuevas]
+			VAR pill1 = IF ( ISBLANK ( dP ), sinPrevio, "<span style='" & IF ( dP > 0, pV, IF ( dP < 0, pR, pN ) ) & "'>" & IF ( dP > 0, "▲ ", IF ( dP < 0, "▼ ", "= " ) ) & SUBSTITUTE ( FORMAT ( dP, "+0.0 %;-0.0 %;0.0 %" ), "-", "−" ) & "</span>" )
+			VAR pill2 = IF ( ISBLANK ( dI ), sinPrevio, "<span style='" & IF ( dI > 0, pV, IF ( dI < 0, pR, pN ) ) & "'>" & IF ( dI > 0, "▲ ", IF ( dI < 0, "▼ ", "= " ) ) & SUBSTITUTE ( FORMAT ( dI, "+0.0 %;-0.0 %;0.0 %" ), "-", "−" ) & "</span>" )
+			VAR pill3 = IF ( ISBLANK ( ct ), sinPrevio, "<span style='" & pN & "'>" & FORMAT ( [Personas que Continúan], "#,0" ) & " de " & FORMAT ( [Personas Semestre Anterior], "#,0" ) & "</span>" )
+			VAR pill4 = IF ( ISBLANK ( N ), sinPrevio, "<span style='" & pN & "'>" & FORMAT ( [% Personas Nuevas], "0 %" ) & "</span>" )
+			VAR c1 = "<div style='" & sT & "'><div style='" & sTi & "'>Personas</div><div style='" & sF & "'><span style='" & sV & "'>" & FORMAT ( p, "#,0" ) & "</span>" & pill1 & "</div><div style='" & sB & "'>Personas distintas en " & per & "</div></div>"
+			VAR c2 = "<div style='" & sT & "'><div style='" & sTi & "'>Inscripciones</div><div style='" & sF & "'><span style='" & sV & "'>" & FORMAT ( i, "#,0" ) & "</span>" & pill2 & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( [Inscripciones Semestre Anterior] ), "en " & per, "antes " & FORMAT ( [Inscripciones Semestre Anterior], "#,0" ) & " en " & ant ) & "</div></div>"
+			VAR c3 = "<div style='" & sT & "'><div style='" & sTi & "'>Continuidad del grupo</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( ct ), "—", FORMAT ( ct, "0.0 %" ) ) & "</span>" & pill3 & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( ct ), "Necesita un semestre anterior", "Volvieron al mismo grupo" ) & "</div></div>"
+			VAR c4 = "<div style='" & sT & "'><div style='" & sTi & "'>Personas nuevas</div><div style='" & sF & "'><span style='" & sV & "'>" & IF ( ISBLANK ( N ), "—", FORMAT ( N, "#,0" ) ) & "</span>" & pill4 & "</div><div style='" & sB & "'>" & IF ( ISBLANK ( N ), "Necesita un semestre anterior", "No estaban en " & ant ) & "</div></div>"
+			RETURN
+			    IF ( NOT hay, [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )
+		displayFolder: Dashboard\HTML
+		lineageTag: 8514cb20-3b98-4e6c-bb7c-666adf33308a
+
+	/// Mensaje cuando no hay un único semestre en contexto.
+	measure 'HTML Elige Semestre' = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Elige un semestre para comparar</div>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: e03bf472-60fd-4f6d-a272-684df5e9a639
+
+	/// Lectura clave de Resumen (mejora de Lectura Panorama): 2 a 3 frases con las cifras resaltadas y una acción sugerida.
+	measure 'HTML Lectura Resumen' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR p = [Personas Distintas]
+			VAR i = [Total Inscripciones]
+			VAR v = [% Var Personas vs Semestre Anterior]
+			VAR vc = [% Var Personas Comparable]
+			VAR ct = [% Continuidad]
+			VAR nN = [Personas Nuevas]
+			VAR nX = [Personas que No Continúan]
+			VAR tEx = FILTER ( VALUES ( Dim_Oferta[disciplina] ), ISBLANK ( [Personas Distintas] ) && NOT ISBLANK ( [Personas Semestre Anterior] ) )
+			VAR ex = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( tEx, Dim_Oferta[disciplina], ", " ), "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			VAR k = "<b style='color:#0E4D2C'>"
+			VAR kR = "<b style='color:#C0392B'>"
+			VAR kG = "<b style='color:#1E7B45'>"
+			VAR s1 =
+			    "En " & k & per & "</b> participaron " & k & FORMAT ( p, "#,0" ) & " personas</b> en " & FORMAT ( i, "#,0" ) & " inscripciones"
+			        & IF ( ISBLANK ( v ), ".", ", " & IF ( v < 0, kR, kG ) & FORMAT ( ABS ( v ), "0.0 %" ) & IF ( v < 0, " menos", " más" ) & "</b> que en " & ant & "." )
+			VAR s2 =
+			    IF (
+			        NOT ISBLANK ( vc ) && COUNTROWS ( tEx ) > 0,
+			        " Sin " & ex & ", que no tuvo registros en " & per & ", la variación es de " & IF ( vc < 0, kR, kG ) & SUBSTITUTE ( FORMAT ( vc, "+0.0 %;-0.0 %;0.0 %" ), "-", "−" ) & "</b>.",
+			        ""
+			    )
+			VAR s3 =
+			    IF (
+			        NOT ISBLANK ( ct ),
+			        " Volvió el " & k & FORMAT ( ct, "0.0 %" ) & "</b> de quienes estaban en " & ant & " y llegaron " & k & FORMAT ( nN, "#,0" ) & " personas nuevas</b>.",
+			        " Es el primer semestre con datos: todavía no hay con qué comparar."
+			    )
+			VAR accion =
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( ct ), "usar este semestre como línea base para medir el siguiente.",
+			        ct < 0.4, "contactar a las " & FORMAT ( nX, "#,0" ) & " personas que no volvieron antes de abrir las próximas inscripciones.",
+			        NOT ISBLANK ( v ) && v < 0, "revisar las disciplinas que más cayeron en la página Disciplinas y grupos.",
+			        "sostener la convocatoria y repetir lo que funcionó en las disciplinas que crecieron."
+			    )
+			VAR salida =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & s1 & s2 & s3 & "</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> " & accion & "</div></div>"
+			RETURN
+			    IF ( ISBLANK ( i ), [HTML Sin Registros], IF ( NOT uno, [HTML Elige Semestre], salida ) )
+		displayFolder: Dashboard\HTML
+		lineageTag: 9fccd516-155b-4954-a1a9-39d1b4bf8922
+
+	/// Lectura clave de Disciplinas y grupos: qué crece, qué cae, qué no tiene datos, el grupo más grande y dónde actuar.
+	measure 'HTML Lectura Disciplinas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR hayAnt = uno && NOT ISBLANK ( [Inscripciones Semestre Anterior] )
+			VAR i = [Total Inscripciones]
+			VAR k = "<b style='color:#0E4D2C'>"
+			VAR kR = "<b style='color:#C0392B'>"
+			VAR kG = "<b style='color:#1E7B45'>"
+			VAR t =
+			    FILTER (
+			        ADDCOLUMNS ( VALUES ( Dim_Oferta[disciplina] ), "@a", [Total Inscripciones], "@b", [Inscripciones Semestre Anterior] ),
+			        NOT ISBLANK ( [@a] ) || NOT ISBLANK ( [@b] )
+			    )
+			VAR tv = ADDCOLUMNS ( FILTER ( t, NOT ISBLANK ( [@a] ) && NOT ISBLANK ( [@b] ) ), "@v", DIVIDE ( [@a] - [@b], [@b] ) )
+			VAR up = TOPN ( 2, FILTER ( tv, [@v] > 0 ), [@v], DESC )
+			VAR dn = TOPN ( 2, FILTER ( tv, [@v] < 0 ), [@v], ASC )
+			VAR sd = FILTER ( t, ISBLANK ( [@a] ) )
+			VAR nw = FILTER ( t, ISBLANK ( [@b] ) )
+			VAR sUp = IF ( COUNTROWS ( up ) > 0, "Crecen: " & CONCATENATEX ( up, kG & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( Dim_Oferta[disciplina], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & " (" & FORMAT ( [@v], "+0 %" ) & ")</b>", " y ", [@v], DESC ) & ". ", "" )
+			VAR sDn = IF ( COUNTROWS ( dn ) > 0, "Caen: " & CONCATENATEX ( dn, kR & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( Dim_Oferta[disciplina], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & " (" & SUBSTITUTE ( FORMAT ( [@v], "+0 %;-0 %" ), "-", "−" ) & ")</b>", " y ", [@v], ASC ) & ". ", "" )
+			VAR sdNames = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( sd, Dim_Oferta[disciplina], ", " ), "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			VAR sSd = IF ( COUNTROWS ( sd ) > 0, "Sin datos en " & per & ": " & sdNames & ". ", "" )
+			VAR sNw = IF ( hayAnt && COUNTROWS ( nw ) > 0, "Nuevas: " & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( nw, Dim_Oferta[disciplina], ", " ), "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & ". ", "" )
+			VAR tg = TOPN ( 1, FILTER ( ADDCOLUMNS ( VALUES ( Dim_Oferta[grupo_artistico] ), "@g", [Total Inscripciones] ), NOT ISBLANK ( [@g] ) ), [@g], DESC )
+			VAR sG = "El grupo con más inscripciones es " & k & SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( tg, Dim_Oferta[grupo_artistico], " y " ), "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) & "</b> (" & FORMAT ( MAXX ( tg, [@g] ), "#,0" ) & ")."
+			VAR td = TOPN ( 1, FILTER ( t, NOT ISBLANK ( [@a] ) ), [@a], DESC )
+			VAR sBase = IF ( hayAnt, "", "En " & per & " la disciplina con más inscripciones es " & k & CONCATENATEX ( td, Dim_Oferta[disciplina], " y " ) & "</b> (" & FORMAT ( MAXX ( td, [@a] ), "#,0" ) & "). " )
+			VAR peor = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( TOPN ( 1, dn, [@v], ASC ), Dim_Oferta[disciplina], " y " ), "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			VAR accion =
+			    SWITCH (
+			        TRUE (),
+			        NOT hayAnt, "usar este semestre como punto de partida de cada disciplina.",
+			        COUNTROWS ( dn ) > 0, "revisar con los instructores de " & peor & " qué cambió" & IF ( COUNTROWS ( sd ) > 0, " y confirmar si " & sdNames & " abre el próximo semestre", "" ) & ".",
+			        "sostener la oferta y difundir los grupos que aún tienen cupos."
+			    )
+			VAR salida =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & sBase & sUp & sDn & sSd & sNw & sG & "</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> " & accion & "</div></div>"
+			RETURN
+			    IF ( ISBLANK ( i ), [HTML Sin Registros], IF ( NOT uno, [HTML Elige Semestre], salida ) )
+		displayFolder: Dashboard\HTML
+		lineageTag: 6a3e0798-88ed-434f-874e-b197074f5b7d
+
+	/// Lectura clave de Perfil: mujeres, estudiantes, programa social y facultades que ganan o pierden participación.
+	measure 'HTML Lectura Perfil' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR hayAnt = uno && NOT ISBLANK ( [Personas Semestre Anterior] )
+			VAR i = [Total Inscripciones]
+			VAR k = "<b style='color:#0E4D2C'>"
+			VAR kR = "<b style='color:#C0392B'>"
+			VAR kG = "<b style='color:#1E7B45'>"
+			VAR m1 = [% Mujeres]
+			VAR m1b = IF ( hayAnt, CALCULATE ( [% Mujeres], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR d1 = IF ( NOT ISBLANK ( m1 ) && NOT ISBLANK ( m1b ), ( m1 - m1b ) * 100 )
+			VAR s1 =
+			    "En " & per & ", el " & k & FORMAT ( m1, "0.0 %" ) & "</b> de quienes registran sexo son mujeres"
+			        & IF ( ISBLANK ( d1 ), ".", " (" & SUBSTITUTE ( FORMAT ( d1, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp frente a " & ant & ")." )
+			VAR s2 = " El " & k & FORMAT ( [% Estudiantes], "0 %" ) & "</b> son estudiantes y el " & k & FORMAT ( [% Personas con Beneficio], "0 %" ) & "</b> tiene algún programa social."
+			VAR t =
+			    FILTER (
+			        ADDCOLUMNS (
+			            FILTER ( VALUES ( Dim_Programa[facultad_corta] ), NOT ( Dim_Programa[facultad_corta] IN { "No estudiantes", "Por confirmar" } ) ),
+			            "@pp", [Cambio Participación Facultad (pp)]
+			        ),
+			        NOT ISBLANK ( [@pp] )
+			    )
+			VAR gan = TOPN ( 1, FILTER ( t, [@pp] > 0 ), [@pp], DESC )
+			VAR pie = TOPN ( 1, FILTER ( t, [@pp] < 0 ), [@pp], ASC )
+			VAR nGan = CONCATENATEX ( gan, Dim_Programa[facultad_corta], " y " )
+			VAR nPie = CONCATENATEX ( pie, Dim_Programa[facultad_corta], " y " )
+			VAR s3 =
+			    IF (
+			        COUNTROWS ( gan ) > 0,
+			        " La facultad que más ganó participación fue " & kG & nGan & " (" & FORMAT ( MAXX ( gan, [@pp] ), "+0.0;-0.0" ) & " pp)</b>"
+			            & IF ( COUNTROWS ( pie ) > 0, " y la que más perdió, " & kR & nPie & " (" & SUBSTITUTE ( FORMAT ( MINX ( pie, [@pp] ), "+0.0;-0.0" ), "-", "−" ) & " pp)</b>", "" ) & ".",
+			        ""
+			    )
+			VAR accion =
+			    SWITCH (
+			        TRUE (),
+			        NOT hayAnt, "usar este perfil como línea base para comparar el próximo semestre.",
+			        COUNTROWS ( pie ) > 0, "reforzar la convocatoria en " & nPie & " y preguntar por qué bajó su participación.",
+			        "mantener la difusión en todas las facultades."
+			    )
+			VAR salida =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & s1 & s2 & s3 & "</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> " & accion & "</div></div>"
+			RETURN
+			    IF ( ISBLANK ( i ), [HTML Sin Registros], IF ( NOT uno, [HTML Elige Semestre], salida ) )
+		displayFolder: Dashboard\HTML
+		lineageTag: 20505b38-d119-4423-8882-f090a2745358
+
+	/// Lectura clave de Procedencia: fuera de Florencia, municipios, departamentos y principal origen fuera de Florencia.
+	measure 'HTML Lectura Procedencia' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR hayAnt = uno && NOT ISBLANK ( [Personas Semestre Anterior] )
+			VAR i = [Total Inscripciones]
+			VAR k = "<b style='color:#0E4D2C'>"
+			VAR a = [% Fuera de Florencia]
+			VAR ab = IF ( hayAnt, CALCULATE ( [% Fuera de Florencia], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR da = IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( ab ), ( a - ab ) * 100 )
+			VAR na = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1 )
+			VAR tm =
+			    TOPN (
+			        1,
+			        FILTER (
+			            ADDCOLUMNS (
+			                CALCULATETABLE ( VALUES ( Dim_Ubicacion[municipio] ), Dim_Ubicacion[procedencia_orden] <> 1, Dim_Ubicacion[es_municipio] = TRUE () ),
+			                "@n", CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1, Dim_Ubicacion[es_municipio] = TRUE () )
+			            ),
+			            [@n] > 0
+			        ),
+			        [@n], DESC
+			    )
+			VAR nm = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( CONCATENATEX ( tm, Dim_Ubicacion[municipio], " y " ), "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			VAR s1 =
+			    k & FORMAT ( a, "0.0 %" ) & "</b> de las inscripciones de " & per & " viene de fuera de Florencia"
+			        & IF ( ISBLANK ( da ), ".", " (" & SUBSTITUTE ( FORMAT ( da, "+0.0;-0.0;0.0" ), "-", "−" ) & " pp)." )
+			VAR s2 = " Llegan de " & k & [Municipios Distintos] & " municipios</b> y " & k & [Departamentos Distintos] & " departamentos</b>."
+			VAR s3 = IF ( COUNTROWS ( tm ) > 0, " Fuera de Florencia, el principal origen es " & k & nm & "</b> (" & MAXX ( tm, [@n] ) & ").", "" )
+			VAR accion = "tener en cuenta a quienes vienen de fuera (" & FORMAT ( COALESCE ( na, 0 ), "#,0" ) & " inscripciones) al fijar horarios y difundir en sus municipios."
+			VAR salida =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & s1 & s2 & s3 & "</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> " & accion & "</div></div>"
+			RETURN
+			    IF ( ISBLANK ( i ), [HTML Sin Registros], IF ( NOT uno, [HTML Elige Semestre], salida ) )
+		displayFolder: Dashboard\HTML
+		lineageTag: b12a01e0-9ce3-4442-8182-a0bbd00bdcb5
+
+	/// Lectura clave de Permanencia (mejora de Lectura Permanencia): continuidad, nuevas, disciplinas con mayor y menor continuidad y progresión.
+	measure 'HTML Lectura Permanencia' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR i = [Total Inscripciones]
+			VAR A = [Personas Semestre Anterior]
+			VAR C = [Personas que Continúan]
+			VAR N = [Personas Nuevas]
+			VAR X = [Personas que No Continúan]
+			VAR k = "<b style='color:#0E4D2C'>"
+			VAR kR = "<b style='color:#C0392B'>"
+			VAR kG = "<b style='color:#1E7B45'>"
+			VAR d = FILTER ( ADDCOLUMNS ( VALUES ( Dim_Oferta[disciplina] ), "@c", [% Continuidad] ), NOT ISBLANK ( [@c] ) )
+			VAR top1 = TOPN ( 1, d, [@c], DESC )
+			VAR low1 = TOPN ( 1, d, [@c], ASC )
+			VAR nTop = CONCATENATEX ( top1, Dim_Oferta[disciplina], " y " )
+			VAR nLow = CONCATENATEX ( low1, Dim_Oferta[disciplina], " y " )
+			VAR f2r = [Personas Formación a Representativo]
+			VAR s1 = "De " & k & FORMAT ( A, "#,0" ) & "</b> personas de " & ant & ", volvieron " & k & FORMAT ( C, "#,0" ) & "</b> (" & k & FORMAT ( [% Continuidad], "0.0 %" ) & "</b>)."
+			VAR s2 = " Llegaron " & k & FORMAT ( N, "#,0" ) & " personas nuevas</b>, el " & FORMAT ( [% Personas Nuevas], "0 %" ) & " del semestre."
+			VAR s3 = IF ( COUNTROWS ( d ) > 1, " Mayor continuidad: " & kG & nTop & " (" & FORMAT ( MAXX ( top1, [@c] ), "0 %" ) & ")</b>; menor: " & kR & nLow & " (" & FORMAT ( MINX ( low1, [@c] ), "0 %" ) & ")</b>.", "" )
+			VAR s4 = IF ( NOT ISBLANK ( f2r ), " " & k & FORMAT ( f2r, "#,0" ) & IF ( f2r = 1, " persona pasó", " personas pasaron" ) & "</b> de formación a un grupo representativo.", "" )
+			VAR accion = "hacer seguimiento a las " & FORMAT ( X, "#,0" ) & " personas que no volvieron" & IF ( COUNTROWS ( d ) > 1, ", empezando por " & nLow, "" ) & "."
+			VAR salida =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & s1 & s2 & s3 & s4 & "</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> " & accion & "</div></div>"
+			VAR salidaBase =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & per & " no tiene semestre anterior con datos: la permanencia se empieza a medir en el siguiente semestre.</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> guardar este semestre como punto de partida.</div></div>"
+			RETURN
+			    IF ( ISBLANK ( i ), [HTML Sin Registros], IF ( NOT uno, [HTML Elige Semestre], IF ( ISBLANK ( A ), salidaBase, salida ) ) )
+		displayFolder: Dashboard\HTML
+		lineageTag: d34444fa-b765-4953-a57f-69f7f9ae9872
+
+	/// Lectura clave de la Ficha del grupo artístico.
+	measure 'HTML Lectura Grupo' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR g = SELECTEDVALUE ( Dim_Oferta[grupo_artistico] )
+			VAR gE = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( g, "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR i = [Total Inscripciones]
+			VAR p = [Personas Distintas]
+			VAR dI = [% Var Inscripciones vs Semestre Anterior]
+			VAR ct = [% Continuidad]
+			VAR N = [Personas Nuevas]
+			VAR k = "<b style='color:#0E4D2C'>"
+			VAR kR = "<b style='color:#C0392B'>"
+			VAR kG = "<b style='color:#1E7B45'>"
+			VAR s1 =
+			    "En " & per & ", " & k & gE & "</b> tuvo " & k & FORMAT ( i, "#,0" ) & " inscripciones</b> de " & k & FORMAT ( p, "#,0" ) & " personas</b>"
+			        & IF ( ISBLANK ( dI ), ".", " (" & IF ( dI < 0, kR, IF ( dI > 0, kG, k ) ) & IF ( dI = 0, "sin cambio", SUBSTITUTE ( FORMAT ( dI, "+0 %;-0 %;0 %" ), "-", "−" ) ) & "</b> frente a " & ant & ")." )
+			VAR s2 = IF ( NOT ISBLANK ( ct ), " Volvió el " & k & FORMAT ( ct, "0 %" ) & "</b> de quienes estaban en " & ant & " y llegaron " & FORMAT ( N, "#,0" ) & " personas nuevas.", "" )
+			VAR s3 = IF ( p < 5, " El grupo tiene menos de 5 personas: su perfil no se muestra para proteger la privacidad.", "" )
+			VAR accion =
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( dI ), "usar este semestre como punto de partida del grupo.",
+			        dI < -0.1, "hablar con el instructor sobre la caída y revisar horarios y cupos.",
+			        NOT ISBLANK ( ct ) && ct < 0.3, "averiguar por qué pocas personas repiten en el grupo.",
+			        "mantener el grupo y documentar qué está funcionando."
+			    )
+			VAR salida =
+			    "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Lectura clave</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:6px'>" & s1 & s2 & s3 & "</div>"
+			        & "<div style='font-size:12px;line-height:1.45;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'><b style='color:#0E4D2C'>Qué hacer:</b> " & accion & "</div></div>"
+			VAR msg = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Abre esta ficha desde un grupo: clic derecho sobre el grupo → Obtener detalles</div>"
+			RETURN
+			    IF ( ISBLANK ( g ), msg, IF ( ISBLANK ( i ), [HTML Sin Registros], IF ( NOT uno, [HTML Elige Semestre], salida ) ) )
+		displayFolder: Dashboard\HTML
+		lineageTag: 93d88df9-8a7b-4d62-aed0-e0611f91236d
+
+	/// Cambio por disciplina (v3): punto gris del semestre anterior y punto con el color de la disciplina para el actual, con variación y estado (sin datos, nueva).
+	measure 'HTML Mancuerna Disciplinas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR hayAnt = uno && NOT ISBLANK ( ant )
+			VAR t =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( Dim_Oferta[disciplina] ),
+			            "@a", [Total Inscripciones],
+			            "@b", IF ( hayAnt, [Inscripciones Semestre Anterior] ),
+			            "@c", [Color Disciplina]
+			        ),
+			        NOT ISBLANK ( [@a] ) || NOT ISBLANK ( [@b] )
+			    )
+			VAR n = COUNTROWS ( t )
+			VAR mx = MAXX ( t, MAX ( COALESCE ( [@a], 0 ), COALESCE ( [@b], 0 ) ) )
+			VAR rowH = MIN ( 32, INT ( 150 / MAX ( n, 1 ) ) )
+			VAR W = 190
+			VAR pill = [CSS Píldora] & ";font-size:11px;padding:1px 8px"
+			VAR filas =
+			    CONCATENATEX (
+			        t,
+			        VAR a = [@a]
+			        VAR b = [@b]
+			        VAR xa = INT ( 7 + DIVIDE ( a, mx ) * ( W - 14 ) )
+			        VAR xb = INT ( 7 + DIVIDE ( b, mx ) * ( W - 14 ) )
+			        VAR nom = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( Dim_Oferta[disciplina], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			        VAR v = IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), DIVIDE ( a - b, b ) )
+			        VAR estado =
+			            SWITCH (
+			                TRUE (),
+			                NOT hayAnt, "<span style='" & pill & ";background:#F1F3F2;color:#8A9A90;font-weight:400'>" & FORMAT ( a, "#,0" ) & "</span>",
+			                ISBLANK ( a ), "<span style='" & pill & ";background:#FFFFFF;color:#8A9A90;border:1px dashed #B7C4BC;font-weight:400'>sin datos</span>",
+			                ISBLANK ( b ), "<span style='" & pill & ";background:#EEF2EF;color:#4A5A51'>nueva</span>",
+			                v > 0, "<span style='" & pill & ";background:#E5F2EA;color:#1E7B45'>▲ " & FORMAT ( v, "0 %" ) & "</span>",
+			                v < 0, "<span style='" & pill & ";background:#FBE7E4;color:#C0392B'>▼ " & FORMAT ( -v, "0 %" ) & "</span>",
+			                "<span style='" & pill & ";background:#EEF2EF;color:#4A5A51'>= 0 %</span>"
+			            )
+			        VAR svg =
+			            "<svg width='" & W & "' height='16' viewBox='0 0 " & W & " 16' style='flex:none'>"
+			                & "<line x1='7' y1='8' x2='" & ( W - 7 ) & "' y2='8' stroke='#EEF2EF' stroke-width='2'/>"
+			                & IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), "<line x1='" & xb & "' y1='8' x2='" & xa & "' y2='8' stroke='#C5D0CA' stroke-width='3'/>" )
+			                & IF ( NOT ISBLANK ( b ), "<circle cx='" & xb & "' cy='8' r='5' fill='#C5D0CA'/>" )
+			                & IF ( NOT ISBLANK ( a ), "<circle cx='" & xa & "' cy='8' r='6' fill='" & [@c] & "' stroke='#FFFFFF' stroke-width='1.5'/>" )
+			                & "</svg>"
+			        RETURN
+			            "<div style='display:flex;align-items:center;gap:10px;height:" & rowH & "px;border-top:1px solid #EEF2EF'>"
+			                & "<span style='" & [CSS Muestra] & ";background:" & [@c] & "'></span>"
+			                & "<span style='width:118px;flex:none;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & nom & "</span>"
+			                & svg
+			                & "<span style='width:62px;flex:none;text-align:right;" & [CSS Fuente Cifras] & ";font-size:12.5px;color:#56665D;white-space:nowrap'>" & IF ( hayAnt, IF ( ISBLANK ( b ), "—", FORMAT ( b, "#,0" ) ) & " → ", "" ) & "<span style='color:#17231C'>" & IF ( ISBLANK ( a ), "—", FORMAT ( a, "#,0" ) ) & "</span></span>"
+			                & "<span style='flex:1;text-align:right'>" & estado & "</span></div>",
+			        "",
+			        COALESCE ( [@a], -1 ), DESC, Dim_Oferta[disciplina], ASC
+			    )
+			VAR ley =
+			    IF ( hayAnt,
+			        "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#C5D0CA;border-radius:50%'></span>" & ant & "</span>"
+			            & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#1E7B45;border-radius:50%'></span>" & per & "</span>",
+			        "<span style='" & [CSS Chip] & "'>sin semestre previo</span>" )
+			RETURN
+			    IF (
+			        n = 0,
+			        [HTML Sin Registros],
+			        "<div style='" & [CSS Tarjeta] & "'>"
+			            & "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>Cambio por disciplina</span>" & ley & "</div>"
+			            & filas & "</div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: b4e9b921-d07e-4686-a1d7-ed868d78a3de
+
+	/// Mancuerna (SVG) por programa social: % de personas con el dato en el semestre anterior (gris) y en el actual (verde), con cambio en pp. Supresión: grupos de menos de 5 personas no se dibujan.
+	measure 'HTML Mancuerna Programas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR hayAnt = uno && NOT ISBLANK ( [Personas Semestre Anterior] )
+			VAR W = 110
+			VAR baseA = CALCULATE ( [Personas Distintas], NOT ISBLANK ( Dim_Persona[beneficio] ) )
+			VAR baseB = IF ( hayAnt, CALCULATE ( [Personas Distintas], NOT ISBLANK ( Dim_Persona[beneficio] ), DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+			VAR t0 =
+			    FILTER (
+			        ADDCOLUMNS (
+			            FILTER ( VALUES ( Dim_Persona[beneficio_etiqueta] ), NOT ( Dim_Persona[beneficio_etiqueta] IN { "Ninguno / No aplica", "Sin dato" } ) ),
+			            "@na", [Personas Distintas],
+			            "@nb", IF ( hayAnt, [Personas Semestre Anterior] )
+			        ),
+			        NOT ISBLANK ( [@na] ) || NOT ISBLANK ( [@nb] )
+			    )
+			VAR t = ADDCOLUMNS ( t0, "@pa", DIVIDE ( [@na], baseA ), "@pb", DIVIDE ( [@nb], baseB ) )
+			VAR mx = MAXX ( t, MAX ( COALESCE ( [@pa], 0 ), COALESCE ( [@pb], 0 ) ) )
+			VAR pill = [CSS Píldora Neutra] & ";font-size:11px;padding:1px 6px"
+			VAR filas =
+			    CONCATENATEX (
+			        t,
+			        VAR na = [@na]
+			        VAR nb = [@nb]
+			        VAR okA = na >= 5
+			        VAR okB = nb >= 5
+			        VAR xa = INT ( 6 + DIVIDE ( [@pa], mx ) * ( W - 12 ) )
+			        VAR xb = INT ( 6 + DIVIDE ( [@pb], mx ) * ( W - 12 ) )
+			        VAR nom = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( Dim_Persona[beneficio_etiqueta], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			        VAR val = IF ( okA, FORMAT ( [@pa], "0 %" ), IF ( na > 0, "< 5 pers.", "—" ) )
+			        VAR pp = IF ( okA && okB, "<span style='" & pill & "'>" & SUBSTITUTE ( FORMAT ( ( [@pa] - [@pb] ) * 100, "+0;-0;0" ), "-", "−" ) & " pp</span>", "" )
+			        VAR svg =
+			            "<svg width='" & W & "' height='14' viewBox='0 0 " & W & " 14'>"
+			                & "<line x1='6' y1='7' x2='" & ( W - 6 ) & "' y2='7' stroke='#EEF2EF' stroke-width='2'/>"
+			                & IF ( okA && okB, "<line x1='" & xb & "' y1='7' x2='" & xa & "' y2='7' stroke='#B7C4BC' stroke-width='3'/>", "" )
+			                & IF ( okB, "<circle cx='" & xb & "' cy='7' r='5' fill='#B7C4BC'/>", "" )
+			                & IF ( okA, "<circle cx='" & xa & "' cy='7' r='5' fill='#1E7B45'/>", "" )
+			                & "</svg>"
+			        RETURN
+			            "<tr><td style='padding:2px 6px 2px 0;font-size:12px;white-space:nowrap'>" & nom & "</td><td style='width:" & W & "px'>" & svg & "</td>"
+			                & "<td style='text-align:right;padding:0 6px;font-size:12px;font-weight:600;white-space:nowrap'>" & val & "</td><td style='text-align:right;white-space:nowrap'>" & pp & "</td></tr>",
+			        "",
+			        [@pa], DESC
+			    )
+			VAR sub =
+			    IF (
+			        hayAnt,
+			        "% de personas con el dato · <span style='color:#B7C4BC'>●</span> " & ant & " (n = " & baseB & ") → <span style='color:#1E7B45'>●</span> " & per & " (n = " & COALESCE ( baseA, 0 ) & ") · grupos &lt; 5 ocultos",
+			        "% de personas con el dato en " & per & " (n = " & COALESCE ( baseA, 0 ) & ") · grupos &lt; 5 ocultos"
+			    )
+			RETURN
+			    IF (
+			        COUNTROWS ( t ) = 0,
+			        [HTML Sin Registros],
+			        "<div style='" & [CSS Tarjeta] & "'><div style='" & [CSS Título Tarjeta] & "'>Programas sociales</div><div style='" & [CSS Subtítulo Tarjeta] & "'>" & sub & "</div>"
+			            & "<table style='width:100%;border-collapse:collapse'>" & filas & "</table></div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: 0e4fb52b-68a9-49ef-9d10-3e8c1574393f
+
+	/// Flujo de personas (v3): semestre anterior = volvieron + no volvieron; semestre actual = volvieron + nuevas.
+	measure 'HTML Flujo Personas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR A = [Personas Semestre Anterior]
+			VAR P = [Personas Distintas]
+			VAR C = COALESCE ( [Personas que Continúan], 0 )
+			VAR X = IF ( ISBLANK ( P ), COALESCE ( A, 0 ), COALESCE ( [Personas que No Continúan], 0 ) )
+			VAR N = COALESCE ( [Personas Nuevas], 0 )
+			VAR mx = MAX ( A, P )
+			VAR wC = INT ( DIVIDE ( C, mx ) * 100 + 0.5 )
+			VAR wX = INT ( DIVIDE ( X, mx ) * 100 + 0.5 )
+			VAR wN = INT ( DIVIDE ( N, mx ) * 100 + 0.5 )
+			VAR seg = "flex:none;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;" & [CSS Fuente Cifras] & ";font-size:12.5px"
+			VAR sC = "<div style='" & seg & ";width:calc(" & wC & "% - 1px);background:#1E7B45;color:#FFFFFF'>" & IF ( wC >= 7, C ) & "</div>"
+			VAR sX = "<div style='" & seg & ";width:calc(" & wX & "% - 1px);background:#C5D0CA;color:#4A5A51'>" & IF ( wX >= 7, X ) & "</div>"
+			VAR sN = "<div style='" & seg & ";width:calc(" & wN & "% - 1px);background:#C98A1B;color:#FFFFFF'>" & IF ( wN >= 7, N ) & "</div>"
+			VAR fila = "display:flex;align-items:center;gap:10px;height:32px"
+			VAR lab = "width:54px;flex:none;font-size:11px;line-height:1.25;color:#8A9A90"
+			VAR barra = "flex:1;min-width:0;display:flex;gap:2px;height:30px"
+			VAR r1 = "<div style='" & fila & "'><div style='" & lab & "'>" & ant & "<br><b style='" & [CSS Fuente Cifras] & ";font-size:13px;color:#56665D'>" & FORMAT ( A, "#,0" ) & "</b></div><div style='" & barra & "'>" & sC & sX & "</div></div>"
+			VAR guia = "<div style='display:flex;gap:10px;height:12px'><span style='width:54px;flex:none'></span><div style='flex:1;min-width:0'>" & IF ( wC > 0, "<div style='width:calc(" & wC & "% - 1px);height:100%;border-right:1.5px dashed #1E7B45'></div>" ) & "</div></div>"
+			VAR r2 = "<div style='" & fila & "'><div style='" & lab & ";color:#17231C;font-weight:600'>" & per & "<br><b style='" & [CSS Fuente Cifras] & ";font-size:13px;color:#17231C'>" & FORMAT ( P, "#,0" ) & "</b></div><div style='" & barra & "'>" & sC & sN & "</div></div>"
+			VAR ley =
+			    "<div style='display:flex;gap:14px;margin:2px 0 10px 0'>"
+			        & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#1E7B45'></span>Volvieron</span>"
+			        & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#C5D0CA'></span>No volvieron</span>"
+			        & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#C98A1B'></span>Nuevas</span></div>"
+			VAR cab = "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>¿Quiénes volvieron?</span><span style='" & [CSS Chip] & "'>personas</span></div>"
+			VAR msg = "<div style='" & [CSS Tarjeta] & "'>" & cab & "<div style='height:70%;display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Sin semestre previo: se mide desde el segundo semestre con datos</div></div>"
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( P ) && ISBLANK ( A ), [HTML Sin Registros],
+			        NOT uno, [HTML Elige Semestre],
+			        ISBLANK ( A ), msg,
+			        "<div style='" & [CSS Tarjeta] & "'>" & cab & ley & r1 & guia & r2 & "</div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: b6b89157-b2e0-4818-982b-42dc67181b2c
+
+	/// Barras de continuidad por disciplina ordenadas de mayor a menor, con la base (n del semestre anterior) y la etiqueta Sin datos cuando la disciplina no tiene registros en el semestre actual.
+	measure 'HTML Continuidad Disciplinas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR A = [Personas Semestre Anterior]
+			VAR t =
+			    FILTER (
+			        ADDCOLUMNS (
+			            VALUES ( Dim_Oferta[disciplina] ),
+			            "@b", [Personas Semestre Anterior],
+			            "@c", [% Continuidad],
+			            "@n", [Personas que Continúan],
+			            "@col", [Color Disciplina]
+			        ),
+			        NOT ISBLANK ( [@b] )
+			    )
+			VAR filas =
+			    CONCATENATEX (
+			        t,
+			        VAR c = [@c]
+			        VAR nom = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( Dim_Oferta[disciplina], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			        VAR w = ROUND ( c * 100, 0 )
+			        VAR barra =
+			            IF (
+			                ISBLANK ( c ),
+			                "<span style='" & [CSS Píldora Sin Datos] & ";font-size:11px;padding:1px 7px'>Sin datos en " & per & "</span>",
+			                "<div style='background:#EEF2EF;border-radius:4px;height:12px;width:100%'><div style='width:" & w & "%;height:12px;border-radius:4px;background:" & [@col] & "'></div></div>"
+			            )
+			        VAR lab = IF ( ISBLANK ( c ), "base " & [@b], "<b>" & FORMAT ( c, "0 %" ) & "</b> · " & [@n] & " de " & [@b] )
+			        RETURN
+			            "<tr><td style='padding:4px 8px 4px 0;font-size:12px;white-space:nowrap;width:1%'>" & nom & "</td><td style='padding:4px 0'>" & barra & "</td>"
+			                & "<td style='padding:4px 0 4px 8px;font-size:12px;color:#5B6B62;white-space:nowrap;text-align:right;width:1%'>" & lab & "</td></tr>",
+			        "",
+			        IF ( ISBLANK ( [@c] ), -1, [@c] ), DESC
+			    )
+			VAR msg = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Sin semestre previo: la continuidad se mide desde el segundo semestre con datos</div>"
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        NOT uno, [HTML Elige Semestre],
+			        ISBLANK ( A ), msg,
+			        "<div style='" & [CSS Tarjeta] & "'><div style='" & [CSS Título Tarjeta] & "'>Continuidad por disciplina</div>"
+			            & "<div style='" & [CSS Subtítulo Tarjeta] & "'>Personas de " & ant & " que volvieron a la misma disciplina · promedio general " & FORMAT ( [% Continuidad], "0.0 %" ) & " · base = personas de " & ant & "</div>"
+			            & "<table style='width:100%;border-collapse:collapse'>" & filas & "</table></div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: 4bf58c1d-4810-4bf1-8a03-a76735732891
+
+	/// KPI de progresión: personas que estaban en formación el semestre anterior y ahora están en un grupo representativo, con su base y explicación.
+	measure 'HTML Progresión' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR n = [Personas Formación a Representativo]
+			VAR b = [Personas en Formación Semestre Anterior]
+			VAR msg = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Sin semestre previo: la progresión se mide desde el segundo semestre con datos</div>"
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        NOT uno, [HTML Elige Semestre],
+			        ISBLANK ( n ), msg,
+			        "<div style='" & [CSS Tarjeta] & ";display:flex;flex-direction:column'><div style='" & [CSS Título Tarjeta] & "'>Progresión de formación a representativo</div>"
+			            & "<div style='" & [CSS Subtítulo Tarjeta] & "'>Personas en formación en " & ant & " que en " & per & " están en un grupo representativo · base n = " & b & "</div>"
+			            & "<div style='display:flex;align-items:center;gap:16px;margin-top:4px'><div style='font-size:56px;font-weight:600;color:#1E7B45;line-height:1'>" & n & "</div>"
+			            & "<div style='font-size:13px;line-height:1.4'>" & IF ( n = 1, "persona pasó", "personas pasaron" ) & " de un proceso de <b>formación</b> a un grupo <b>representativo</b>.<br><span style='color:#5B6B62'>Son el " & FORMAT ( DIVIDE ( n, b ), "0.0 %" ) & " de las " & b & " personas que estaban en formación en " & ant & ".</span></div></div>"
+			            & "<div style='font-size:12px;color:#5B6B62;line-height:1.4;margin-top:auto;padding-top:8px;border-top:1px solid #E6ECE8'>Es el camino que se espera: formarse en un proceso y después representar a la universidad en un grupo.</div></div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: 1373bc95-2d41-4d77-96de-138f470affbc
+
+	/// Embudo del ETL: 18 archivos originales → 14 crudos → 540 registros → 529 inscripciones → 399 personas. 18, 14 y 540 son constantes documentadas (inventario de 01-Datos y 05_limpieza_power_query.md); inscripciones y personas salen del modelo.
+	measure 'HTML Embudo ETL' =
+			VAR orig = 18
+			VAR arch = 14
+			VAR crudos = 540
+			VAR insc = CALCULATE ( [Total Inscripciones], REMOVEFILTERS () )
+			VAR pers = CALCULATE ( [Personas Distintas], REMOVEFILTERS () )
+			VAR box = "flex:1;min-width:0;background:#F4F7F5;border-radius:8px;padding:8px 12px;box-sizing:border-box"
+			VAR num = "font-size:28px;font-weight:600;color:#0E4D2C;line-height:1"
+			VAR lab = "font-size:13px;font-weight:600;margin-top:3px;white-space:nowrap"
+			VAR nota = "font-size:11px;color:#5B6B62;line-height:1.3;white-space:nowrap"
+			VAR flecha = "<div style='flex:none;display:flex;align-items:center;color:#4FA374;font-size:24px;font-weight:600;padding:0 4px'>›</div>"
+			VAR paso = "<div style='" & box & "'><div style='" & num & "'>"
+			RETURN
+			    "<div style='" & [CSS Tarjeta] & "'><div style='" & [CSS Título Tarjeta] & "'>Del archivo al dato: embudo del ETL</div>"
+			        & "<div style='" & [CSS Subtítulo Tarjeta] & "'>18, 14 y 540 salen del inventario de 01-Datos y de 05_limpieza_power_query.md; " & FORMAT ( insc, "#,0" ) & " y " & FORMAT ( pers, "#,0" ) & " salen del modelo</div>"
+			        & "<div style='display:flex;align-items:stretch'>"
+			        & paso & orig & "</div><div style='" & lab & "'>archivos originales</div><div style='" & nota & "'>tal como llegaron (00-Original)</div></div>" & flecha
+			        & paso & arch & "</div><div style='" & lab & "'>archivos crudos</div><div style='" & nota & "'>−2 duplicados · 2 pares unidos</div></div>" & flecha
+			        & paso & crudos & "</div><div style='" & lab & "'>registros</div><div style='" & nota & "'>filas crudas que lee Power Query</div></div>" & flecha
+			        & paso & FORMAT ( insc, "#,0" ) & "</div><div style='" & lab & "'>inscripciones</div><div style='" & nota & "'>−" & ( crudos - insc ) & " duplicados eliminados</div></div>" & flecha
+			        & paso & FORMAT ( pers, "#,0" ) & "</div><div style='" & lab & "'>personas</div><div style='" & nota & "'>distintas (documento + nombre)</div></div>"
+			        & "</div></div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 6e358ad0-958d-42e3-b7bd-50836f5a923b
+
+	/// Cobertura de catálogos y campos clave: % de estudiantes con facultad, de inscripciones con departamento, con municipio preciso, con edad válida y de personas con sexo registrado.
+	measure 'HTML Cobertura' =
+			VAR i = [Total Inscripciones]
+			VAR p = [Personas Distintas]
+			VAR nEst = CALCULATE ( [Total Inscripciones], Dim_Persona[comunidad] = "Estudiante" )
+			VAR nEstFac = CALCULATE ( [Total Inscripciones], Dim_Persona[comunidad] = "Estudiante", NOT ( Dim_Programa[facultad_etiqueta] IN { "No aplica (no estudiante)", "Por confirmar" } ) )
+			VAR nDep = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 4 )
+			VAR nMun = CALCULATE ( [Total Inscripciones], Dim_Ubicacion[es_municipio] = TRUE () )
+			VAR nEdad = CALCULATE ( [Total Inscripciones], Fact_Inscripciones[rango_edad] <> "Sin dato" )
+			VAR nSexo = CALCULATE ( [Personas Distintas], Dim_Persona[sexo] IN { "Mujer", "Hombre" } )
+			VAR t =
+			    DATATABLE (
+			        "k", INTEGER,
+			        "et", STRING,
+			        { { 1, "Estudiantes con facultad" }, { 2, "Inscripciones con departamento" }, { 3, "Inscripciones con municipio preciso" }, { 4, "Personas con sexo registrado" }, { 5, "Inscripciones con edad válida" } }
+			    )
+			VAR filas =
+			    CONCATENATEX (
+			        t,
+			        VAR num = SWITCH ( [k], 1, nEstFac, 2, nDep, 3, nMun, 4, nSexo, 5, nEdad )
+			        VAR den = SWITCH ( [k], 1, nEst, 2, i, 3, i, 4, p, 5, i )
+			        VAR r = DIVIDE ( num, den )
+			        VAR col = IF ( r >= 0.99, "#1E7B45", IF ( r >= 0.95, "#4FA374", "#D98E04" ) )
+			        RETURN
+			            "<tr><td style='padding:4px 8px 4px 0;font-size:12px;white-space:nowrap;width:1%'>" & [et] & "</td>"
+			                & "<td style='padding:4px 0'><div style='background:#EEF2EF;border-radius:4px;height:12px'><div style='width:" & ROUND ( r * 100, 0 ) & "%;height:12px;border-radius:4px;background:" & col & "'></div></div></td>"
+			                & "<td style='padding:4px 0 4px 8px;font-size:12px;white-space:nowrap;text-align:right;width:1%'><b>" & FORMAT ( r, "0.0 %" ) & "</b> <span style='color:#5B6B62'>· " & FORMAT ( num, "#,0" ) & " de " & FORMAT ( den, "#,0" ) & "</span></td></tr>",
+			        "",
+			        [k], ASC
+			    )
+			RETURN
+			    IF (
+			        ISBLANK ( i ),
+			        [HTML Sin Registros],
+			        "<div style='" & [CSS Tarjeta] & "'><div style='" & [CSS Título Tarjeta] & "'>Cobertura de catálogos y campos clave</div>"
+			            & "<div style='" & [CSS Subtítulo Tarjeta] & "'>Qué tan completos están los datos que usa el tablero · n = " & FORMAT ( i, "#,0" ) & " inscripciones de " & FORMAT ( p, "#,0" ) & " personas</div>"
+			            & "<table style='width:100%;border-collapse:collapse'>" & filas & "</table></div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: f2af0d33-05bb-4318-a8d4-eeee1701430b
+
+	/// Cuatro tarjetas de método: fuentes, privacidad, limitaciones y cómo actualizar. Las disciplinas sin datos en el último semestre y las inscripciones sin municipio preciso se calculan del modelo.
+	measure 'HTML Método' =
+			VAR ult = CALCULATE ( SELECTEDVALUE ( Dim_Calendario[periodo_nombre] ), REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR sd =
+			    CONCATENATEX (
+			        FILTER (
+			            ALL ( Dim_Oferta[disciplina] ),
+			            ISBLANK ( CALCULATE ( [Total Inscripciones], REMOVEFILTERS ( Dim_Calendario ), Dim_Calendario[periodo_selector] = "Último semestre" ) )
+			                && NOT ISBLANK ( CALCULATE ( [Total Inscripciones], REMOVEFILTERS ( Dim_Calendario ) ) )
+			        ),
+			        Dim_Oferta[disciplina], ", "
+			    )
+			VAR sm = CALCULATE ( [Total Inscripciones], REMOVEFILTERS (), Dim_Ubicacion[es_municipio] = FALSE () )
+			VAR fecha = [Texto Fecha Corte]
+			VAR card = "flex:1;min-width:0;background:#FFFFFF;border:1px solid #DDE5E0;border-radius:8px;padding:10px 14px;box-sizing:border-box;border-top:4px solid "
+			VAR tit = "font-size:14px;font-weight:600;margin-bottom:4px"
+			VAR txt = "font-size:12px;line-height:1.45;color:#1F2A24"
+			VAR c1 = "<div style='" & card & "#1E7B45'><div style='" & tit & "'>Fuentes</div><div style='" & txt & "'>Formularios de inscripción de Bienestar Universitario (FO-A-BI-04-05 y 04-06). " & fecha & ": 14 archivos de Excel, uno por semestre, disciplina y público. Catálogos externos normalizan programas, facultades, municipios, EPS, grupos y periodos.</div></div>"
+			VAR c2 = "<div style='" & card & "#0E4D2C'><div style='" & tit & "'>Privacidad</div><div style='" & txt & "'>El tablero no muestra nombres, documentos, correos ni teléfonos, y no tiene tablas de personas. En los gráficos de perfil se ocultan los grupos de menos de 5 personas para que nadie pueda ser identificado.</div></div>"
+			VAR c3 = "<div style='" & card & "#D98E04'><div style='" & tit & "'>Limitaciones</div><div style='" & txt & "'>" & IF ( sd <> "", sd & " no tiene registros en " & ult & ": la variación comparable la excluye. ", "" ) & "La condición de víctima solo se pregunta a estudiantes. 10 documentos aparecen con dos nombres y se cuentan como personas separadas." & IF ( sm > 0, " " & sm & " inscripciones no tienen municipio preciso.", "" ) & "</div></div>"
+			VAR c4 = "<div style='" & card & "#4FA374'><div style='" & tit & "'>Cómo actualizar</div><div style='" & txt & "'>Copiar los archivos del nuevo semestre en 01-Crudos, registrarlos en mapeo_fuentes.xlsx y agregar el periodo con sus fechas en catalogos.xlsx. Luego, Inicio → Actualizar: el calendario, las medidas, las lecturas y este tablero se extienden solos.</div></div>"
+			RETURN
+			    "<div style='display:flex;gap:12px;height:100%;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif;color:#1F2A24'>" & c1 & c2 & c3 & c4 & "</div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 7f05d014-3aaf-4a78-857e-77ddb153b0b7
+
+	/// Seis mosaicos de la portada con la cifra principal de cada página para el último semestre. Los botones de navegación transparentes van encima.
+	measure 'HTML Portada' =
+			VAR ult = CALCULATE ( SELECTEDVALUE ( Dim_Calendario[periodo_nombre] ), REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR antU = CALCULATE ( [Periodo Anterior], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR v1 = CALCULATE ( [Personas Distintas], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR d1 = CALCULATE ( [% Var Personas vs Semestre Anterior], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR v2 = CALCULATE ( [Grupos Activos], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR nd = CALCULATE ( COUNTROWS ( SUMMARIZE ( Fact_Inscripciones, Dim_Oferta[disciplina] ) ), REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR v3 = CALCULATE ( [% Mujeres], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR v4 = CALCULATE ( [% Fuera de Florencia], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR v5 = CALCULATE ( [% Continuidad], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+			VAR v6 = CALCULATE ( [Total Inscripciones], REMOVEFILTERS () )
+			VAR tile = "background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.24);border-radius:12px;padding:16px 18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;color:#FFFFFF;min-height:0;overflow:hidden"
+			VAR cab = "font-size:12px;letter-spacing:0.4px;color:#CFE6D7"
+			VAR big = "font-size:42px;font-weight:600;line-height:1"
+			VAR cap = "font-size:13px;line-height:1.35;margin-top:6px;color:#E6F2EA"
+			VAR pie = "<div style='font-size:12px;color:#CFE6D7'>Ver página ›</div></div>"
+			VAR var1 = IF ( ISBLANK ( d1 ), "", "<br><span style='white-space:nowrap'>" & IF ( d1 < 0, "▼ ", "▲ " ) & SUBSTITUTE ( FORMAT ( d1, "+0.0 %;-0.0 %;0.0 %" ), "-", "−" ) & " frente a " & antU & "</span>" )
+			VAR t1 = "<div style='" & tile & "'><div style='" & cab & "'>1 · RESUMEN</div><div><div style='" & big & "'>" & FORMAT ( v1, "#,0" ) & "</div><div style='" & cap & "'>personas participaron en " & ult & var1 & "</div></div>" & pie
+			VAR t2 = "<div style='" & tile & "'><div style='" & cab & "'>2 · DISCIPLINAS Y GRUPOS</div><div><div style='" & big & "'>" & FORMAT ( v2, "#,0" ) & "</div><div style='" & cap & "'>grupos activos en " & nd & " disciplinas en " & ult & "</div></div>" & pie
+			VAR t3 = "<div style='" & tile & "'><div style='" & cab & "'>3 · PERFIL</div><div><div style='" & big & "'>" & FORMAT ( v3, "0.0 %" ) & "</div><div style='" & cap & "'>de quienes registran sexo son mujeres</div></div>" & pie
+			VAR t4 = "<div style='" & tile & "'><div style='" & cab & "'>4 · PROCEDENCIA</div><div><div style='" & big & "'>" & FORMAT ( v4, "0.0 %" ) & "</div><div style='" & cap & "'>de las inscripciones viene de fuera de Florencia</div></div>" & pie
+			VAR t5 = "<div style='" & tile & "'><div style='" & cab & "'>5 · PERMANENCIA</div><div><div style='" & big & "'>" & IF ( ISBLANK ( v5 ), "—", FORMAT ( v5, "0.0 %" ) ) & "</div><div style='" & cap & "'>" & IF ( ISBLANK ( v5 ), "se mide desde el segundo semestre con datos", "de las personas de " & antU & " volvió en " & ult ) & "</div></div>" & pie
+			VAR t6 = "<div style='" & tile & "'><div style='" & cab & "'>6 · CALIDAD Y MÉTODO</div><div><div style='" & big & "'>" & FORMAT ( v6, "#,0" ) & "</div><div style='" & cap & "'>inscripciones validadas de 540 registros crudos</div></div>" & pie
+			RETURN
+			    "<div style='display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:16px;height:100%;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif'>" & t1 & t2 & t3 & t4 & t5 & t6 & "</div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 6588302b-0862-4f4d-bfe6-c0ad8bd8ac36
+
+	/// Bloque de título de la portada: Título Proyecto (provisional), subtítulo institucional y píldora con la fecha de corte.
+	measure 'HTML Portada Encabezado' =
+			VAR tit = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Título Proyecto], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif;color:#FFFFFF'>"
+			        & "<div style='font-size:44px;font-weight:600;line-height:1.1'>" & tit & "</div>"
+			        & "<div style='font-size:16px;line-height:1.4;margin-top:10px;color:#E6F2EA'>Inscripciones a los grupos de Arte y Cultura · Bienestar Universitario · Universidad de la Amazonia</div>"
+			        & "<div style='margin-top:14px'><span style='display:inline-block;background:#FFFFFF;color:#0E4D2C;border-radius:14px;padding:4px 12px;font-size:13px;font-weight:600'>" & [Texto Fecha Corte] & "</span></div></div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: e6b59486-7e86-4960-8854-1cff45c2afb3
+
+	/// Contenido de la página de información sobre herramientas por disciplina: personas, inscripciones, variación y mini barras por semestre (el seleccionado en el color de la disciplina).
+	measure 'HTML Tooltip Disciplina' =
+			VAR d = SELECTEDVALUE ( Dim_Oferta[disciplina] )
+			VAR nom = IF ( ISBLANK ( d ), "Varias disciplinas", SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( d, "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" ) )
+			VAR col = [Color Disciplina]
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR p = [Personas Distintas]
+			VAR i = [Total Inscripciones]
+			VAR dI = [% Var Inscripciones vs Semestre Anterior]
+			VAR t =
+			    ADDCOLUMNS (
+			        CALCULATETABLE ( SUMMARIZE ( Fact_Inscripciones, Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_orden] ), REMOVEFILTERS ( Dim_Calendario ) ),
+			        "@i", VAR pn = Dim_Calendario[periodo_nombre] RETURN CALCULATE ( [Total Inscripciones], REMOVEFILTERS ( Dim_Calendario ), Dim_Calendario[periodo_nombre] = pn )
+			    )
+			VAR mx = MAXX ( t, [@i] )
+			VAR barras =
+			    CONCATENATEX (
+			        t,
+			        "<div style='display:flex;align-items:center;gap:6px;margin:3px 0'><div style='width:44px;font-size:11px;color:#5B6B62'>" & Dim_Calendario[periodo_nombre] & "</div>"
+			            & "<div style='flex:1;background:#EEF2EF;border-radius:3px;height:10px'><div style='width:" & ROUND ( DIVIDE ( [@i], mx ) * 100, 0 ) & "%;height:10px;border-radius:3px;background:" & IF ( Dim_Calendario[periodo_nombre] = per, col, "#B7C4BC" ) & "'></div></div>"
+			            & "<div style='width:30px;text-align:right;font-size:11px'>" & [@i] & "</div></div>",
+			        "",
+			        Dim_Calendario[periodo_orden], ASC
+			    )
+			VAR pill =
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( i ), "<span style='" & [CSS Píldora Sin Datos] & "'>Sin datos en " & per & "</span>",
+			        ISBLANK ( dI ), "<span style='" & [CSS Píldora Gris] & "'>sin semestre previo</span>",
+			        dI < 0, "<span style='" & [CSS Píldora Roja] & "'>▼ " & SUBSTITUTE ( FORMAT ( dI, "+0.0 %;-0.0 %" ), "-", "−" ) & " frente a " & ant & "</span>",
+			        "<span style='" & [CSS Píldora Verde] & "'>▲ " & FORMAT ( dI, "+0.0 %;-0.0 %;0.0 %" ) & " frente a " & ant & "</span>"
+			    )
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;padding:12px 14px;font-family:Segoe UI,Arial,sans-serif;color:#1F2A24;background:#FFFFFF'>"
+			        & "<div style='display:flex;align-items:center;gap:8px'><span style='width:12px;height:12px;border-radius:6px;background:" & col & ";display:inline-block'></span><span style='font-size:16px;font-weight:600'>" & nom & "</span></div>"
+			        & "<div style='font-size:11px;color:#5B6B62;margin:2px 0 8px 20px'>" & per & "</div>"
+			        & "<div style='display:flex;gap:20px'><div><div style='font-size:24px;font-weight:600;color:#0E4D2C;line-height:1'>" & FORMAT ( COALESCE ( p, 0 ), "#,0" ) & "</div><div style='font-size:11px;color:#5B6B62'>personas</div></div>"
+			        & "<div><div style='font-size:24px;font-weight:600;color:#0E4D2C;line-height:1'>" & FORMAT ( COALESCE ( i, 0 ), "#,0" ) & "</div><div style='font-size:11px;color:#5B6B62'>inscripciones</div></div></div>"
+			        & "<div style='margin:8px 0 6px 0'>" & pill & "</div>"
+			        & "<div style='font-size:11px;color:#5B6B62'>Inscripciones por semestre</div>" & barras & "</div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: a5d7721b-84d4-44da-82b4-db06f7890432
+
+	/// Contexto de la Ficha del grupo artístico: grupo, disciplina, modalidades y cifras del semestre.
+	measure 'HTML Contexto Grupo' =
+			VAR g = SELECTEDVALUE ( Dim_Oferta[grupo_artistico] )
+			VAR esc = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( g, "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+			VAR dis = CONCATENATEX ( VALUES ( Dim_Oferta[disciplina] ), Dim_Oferta[disciplina], ", " )
+			VAR modal = CONCATENATEX ( SUMMARIZE ( Dim_Oferta, Dim_Oferta[modalidad], Dim_Oferta[modalidad_orden] ), Dim_Oferta[modalidad], ", ", Dim_Oferta[modalidad_orden], ASC )
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;background:#FFFFFF;border-radius:6px;font-family:Segoe UI,Arial,sans-serif;display:flex;flex-direction:column;justify-content:center;padding:2px 12px;color:#1F2A24'>"
+			        & IF (
+			            ISBLANK ( g ),
+			            "<div style='font-size:12px;color:#8A9A90'>Abre esta ficha desde un grupo: clic derecho → Obtener detalles</div>",
+			            "<div style='font-size:13px;line-height:1.2;white-space:nowrap'><b>" & esc & "</b> · " & dis & " · " & modal & "</div>"
+			                & "<div style='font-size:11px;line-height:1.3;color:#5B6B62;white-space:nowrap'>" & per & " · " & FORMAT ( COALESCE ( [Total Inscripciones], 0 ), "#,0" ) & " inscripciones · " & FORMAT ( COALESCE ( [Personas Distintas], 0 ), "#,0" ) & " personas · sin datos personales</div>"
+			        )
+			        & "</div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 94d4b22a-aa9b-4404-ac16-eef74fc08159
+
+	/// Estilo CSS compartido (v3): fuente de cifras (Bahnschrift, familia DIN, seminegrita).
+	measure 'CSS Fuente Cifras' = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: bf7cb800-06a8-4f48-b6a3-1792c4f42610
+
+	/// Estilo CSS compartido (v3): etiqueta pequeña a la derecha del título (n = …).
+	measure 'CSS Chip' = "display:inline-block;font-size:11px;color:#56665D;background:#F3F9F5;border:1px solid #E1E8E4;border-radius:999px;padding:1px 9px;white-space:nowrap;line-height:1.45;flex:none"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 3d59cd1c-af7d-4803-9d54-7e17f056ec9f
+
+	/// Estilo CSS compartido (v3): etiqueta monoespaciada con el nombre de la función de inteligencia de tiempo.
+	measure 'CSS Etiqueta DAX' = "display:inline-block;font-family:Consolas,monospace;font-size:10px;color:#1E7B45;background:#E5F2EA;border-radius:4px;padding:1px 5px;white-space:nowrap;line-height:1.4"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: c2b8fede-7500-43c2-983f-40eb80cc7bb5
+
+	/// Estilo CSS compartido (v3): fila de título de panel con elementos a la derecha.
+	measure 'CSS Cabecera Tarjeta' = "display:flex;align-items:center;gap:12px;margin-bottom:8px;min-height:22px"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 6b74b89d-7ef3-4996-852c-5ba110a5be5b
+
+	/// Estilo CSS compartido (v3): elemento de leyenda.
+	measure 'CSS Leyenda' = "display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#56665D;white-space:nowrap;flex:none"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 971da175-d77f-4a3e-a470-f1434184638f
+
+	/// Estilo CSS compartido (v3): cuadrito de color de leyenda.
+	measure 'CSS Muestra' = "display:inline-block;width:10px;height:10px;border-radius:3px;flex:none"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 7ac0fa52-9b12-4df7-8a0c-a4c0a6d175e3
+
+	/// Estilo CSS compartido (v3): caja verde clara de 26 px para íconos de las tarjetas KPI.
+	measure 'CSS Caja Ícono' = "width:26px;height:26px;border-radius:8px;background:#E5F2EA;display:inline-flex;align-items:center;justify-content:center;flex:none"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: b05a0c1c-0dc9-4836-a9de-f31747808e75
+
+	/// Ícono SVG de 16 px (personas).
+	measure 'SVG Ícono Personas' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><circle cx='8' cy='5.5' r='2.8'/><path d='M2.8 14c.7-2.7 2.8-4.1 5.2-4.1s4.5 1.4 5.2 4.1'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 5c0385f7-ebae-457e-b90b-b70974313c5f
+
+	/// Ícono SVG de 16 px (inscripciones).
+	measure 'SVG Ícono Inscripciones' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><rect x='3' y='2.5' width='10' height='11.5' rx='2'/><path d='M6 6.5h4M6 9.5h4'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: aa1e4c02-276d-4e15-a8a8-89409b0525b3
+
+	/// Ícono SVG de 16 px (calendario).
+	measure 'SVG Ícono Calendario' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><rect x='2.5' y='3.5' width='11' height='10' rx='2'/><path d='M2.5 7h11M5.5 2v3M10.5 2v3'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 64f1cb60-27da-4a4f-b93f-666e89cd82cd
+
+	/// Ícono SVG de 16 px (continuidad).
+	measure 'SVG Ícono Continuidad' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7.5a5 5 0 0 1 8.6-3.2L13 5.7'/><path d='M13 2.5v3.2H9.8'/><path d='M13 8.5a5 5 0 0 1-8.6 3.2L3 10.3'/><path d='M3 13.5v-3.2h3.2'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: 3fbf53a7-8a85-4b04-9997-73451f8d8835
+
+	/// Inscripciones del mismo semestre del año anterior (SAMEPERIODLASTYEAR). Vacía hasta que haya datos de dos años.
+	measure 'Inscripciones Mismo Semestre Año Anterior' = CALCULATE ( [Total Inscripciones], SAMEPERIODLASTYEAR ( Dim_Calendario[fecha] ) )
+		formatString: #,0
+		displayFolder: Tiempo
+		lineageTag: c704addf-63ea-49e6-86ce-85135d985d40
+
+	/// Variación de inscripciones frente al mismo semestre del año anterior.
+	measure '% Var Inscripciones Interanual' =
+			VAR a = [Total Inscripciones]
+			VAR b = [Inscripciones Mismo Semestre Año Anterior]
+			RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), DIVIDE ( a - b, b ) )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: Tiempo
+		lineageTag: 46cdf0a4-0ba7-4f5e-b4ea-76f8b97e4857
+
+	/// Acumulado del año (TOTALYTD) para cada periodo del eje Eje_Periodo; ignora el segmentador de semestre.
+	measure 'Inscripciones Acumuladas Año (serie)' =
+			CALCULATE (
+			    [Inscripciones Acumuladas Año],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\Series
+		lineageTag: c8ed8169-b68b-4400-9c8a-055bfb3ff127
+
+	/// Encabezado de Resumen: título y una línea con el hallazgo del semestre (personas y cambio frente al anterior).
+	measure 'HTML Encabezado Resumen' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR ant = [Periodo Anterior]
+			VAR P = [Personas Distintas]
+			VAR A = [Personas Semestre Anterior]
+			VAR I = [Total Inscripciones]
+			VAR d = P - A
+			VAR b = "<b style='color:#17231C;font-weight:600'>"
+			VAR l2 =
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( P ) && NOT ISBLANK ( A ), b & "Sin registros</b> en " & per & " · " & FORMAT ( A, "#,0" ) & " personas en " & ant,
+			        ISBLANK ( P ), "Sin registros para esta selección",
+			        NOT uno, b & FORMAT ( P, "#,0" ) & " personas distintas</b> en todos los semestres · " & FORMAT ( I, "#,0" ) & " inscripciones",
+			        ISBLANK ( A ), b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · primer semestre con datos",
+			        d < 0, b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · <b style='color:#C0392B;font-weight:600'>" & FORMAT ( -d, "#,0" ) & " menos</b> que en " & ant,
+			        d > 0, b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · <b style='color:#1E7B45;font-weight:600'>" & FORMAT ( d, "#,0" ) & " más</b> que en " & ant,
+			        b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · igual que en " & ant
+			    )
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;padding-top:2px;font-family:Segoe UI,sans-serif;overflow:hidden'>"
+			        & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600;font-size:27px;color:#0E4D2C;line-height:1.15;white-space:nowrap'>Resumen</div>"
+			        & "<div style='font-size:13.5px;color:#56665D;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & l2 & "</div></div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 1809ad5e-c4d4-4cfe-855a-f8f9a970c409
+
+	/// Panel de inteligencia de tiempo: columnas por semestre (etiquetas adaptativas para N semestres), línea del acumulado del año y comparaciones DATEADD, TOTALYTD y SAMEPERIODLASTYEAR.
+	measure 'HTML Tiempo Resumen' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR sel = IF ( uno, VALUES ( Dim_Calendario[periodo_nombre] ) )
+			VAR per = [Periodo Seleccionado]
+			VAR T0 =
+			    ADDCOLUMNS (
+			        ALL ( Eje_Periodo[periodo_nombre], Eje_Periodo[periodo_orden] ),
+			        "@i", [Inscripciones (serie)],
+			        "@y", [Inscripciones Acumuladas Año (serie)]
+			    )
+			VAR T = ADDCOLUMNS ( T0, "@k", RANKX ( T0, Eje_Periodo[periodo_orden], , ASC, DENSE ) )
+			VAR n = COUNTROWS ( T )
+			VAR mx = MAXX ( T, MAX ( [@i], [@y] ) ) * 1.12
+			VAR ultimo = MAXX ( FILTER ( T, NOT ISBLANK ( [@i] ) ), [@k] )
+			VAR kSel = IF ( uno, MAXX ( FILTER ( T, Eje_Periodo[periodo_nombre] = sel ), [@k] ), ultimo )
+			VAR slot = 284 / n
+			VAR cw = INT ( MIN ( 46, slot * 0.55 ) )
+			VAR base = 122
+			VAR ph = 92
+			VAR ancho = slot >= 40
+			VAR corto = slot < 52
+			VAR cols =
+			    CONCATENATEX (
+			        FILTER ( T, NOT ISBLANK ( [@i] ) ),
+			        VAR k = [@k]
+			        VAR cx = INT ( 8 + slot * ( k - 0.5 ) )
+			        VAR h = MAX ( 2, INT ( ph * [@i] / mx + 0.5 ) )
+			        VAR esSel = k = kSel
+			        VAR dentro = h >= 22 && ancho
+			        VAR conEtq = ancho || esSel
+			        RETURN
+			            "<rect x='" & cx - INT ( cw / 2 ) & "' y='" & base - h & "' width='" & cw & "' height='" & h & "' rx='" & IF ( cw >= 16, 4, 2 ) & "' fill='" & IF ( esSel, "#1E7B45", "#A8D5BA" ) & "'/>"
+			                & IF ( conEtq, "<text x='" & cx & "' y='" & IF ( dentro, base - h + 17, base - h - 5 ) & "' font-size='12' font-weight='700' text-anchor='middle' font-family='Bahnschrift,Segoe UI' fill='" & IF ( dentro && esSel, "#FFFFFF", "#0E4D2C" ) & "'>" & FORMAT ( [@i], "#,0" ) & "</text>" ),
+			        "", [@k], ASC
+			    )
+			VAR ejes =
+			    CONCATENATEX (
+			        FILTER ( T, ancho || [@k] = 1 || [@k] = n || [@k] = kSel ),
+			        VAR k = [@k]
+			        VAR cx = INT ( 8 + slot * ( k - 0.5 ) )
+			        RETURN
+			            "<text x='" & cx & "' y='139' font-size='11' text-anchor='middle' font-family='Segoe UI' fill='" & IF ( k = kSel, "#17231C' font-weight='600", "#8A9A90" ) & "'>" & IF ( corto, RIGHT ( Eje_Periodo[periodo_nombre], 4 ), Eje_Periodo[periodo_nombre] ) & "</text>",
+			        "", [@k], ASC
+			    )
+			VAR lineas =
+			    CONCATENATEX (
+			        FILTER ( T, NOT ISBLANK ( [@y] ) && [@k] > 1 ),
+			        VAR k = [@k]
+			        VAR nom = Eje_Periodo[periodo_nombre]
+			        VAR prev = FILTER ( T, [@k] = k - 1 )
+			        VAR yPrev = MAXX ( prev, [@y] )
+			        VAR nPrev = CONCATENATEX ( prev, Eje_Periodo[periodo_nombre] )
+			        VAR x1 = INT ( 8 + slot * ( k - 1.5 ) )
+			        VAR x2 = INT ( 8 + slot * ( k - 0.5 ) )
+			        RETURN
+			            IF (
+			                NOT ISBLANK ( yPrev ) && LEFT ( nPrev, 4 ) = LEFT ( nom, 4 ),
+			                "<line x1='" & x1 & "' y1='" & base - INT ( ph * yPrev / mx + 0.5 ) & "' x2='" & x2 & "' y2='" & base - INT ( ph * [@y] / mx + 0.5 ) & "' stroke='#C98A1B' stroke-width='2' stroke-linecap='round'/>"
+			            ),
+			        ""
+			    )
+			VAR puntos =
+			    CONCATENATEX (
+			        FILTER ( T, NOT ISBLANK ( [@y] ) ),
+			        VAR k = [@k]
+			        VAR cx = INT ( 8 + slot * ( k - 0.5 ) )
+			        VAR cy = base - INT ( ph * [@y] / mx + 0.5 )
+			        RETURN
+			            "<circle cx='" & cx & "' cy='" & cy & "' r='" & IF ( ancho, "4.5", "3" ) & "' fill='#C98A1B' stroke='#FFFFFF' stroke-width='" & IF ( ancho, 2, 1 ) & "'/>"
+			                & IF ( k = kSel && [@y] <> [@i], "<text x='" & cx & "' y='" & cy - 10 & "' font-size='12.5' font-weight='700' text-anchor='middle' font-family='Bahnschrift,Segoe UI' fill='#8A5A0B'>" & FORMAT ( [@y], "#,0" ) & "</text>" ),
+			        "", [@k], ASC
+			    )
+			VAR svg =
+			    "<svg width='300' height='146' viewBox='0 0 300 146' style='flex:none'><line x1='4' y1='" & base & "' x2='296' y2='" & base & "' stroke='#E1E8E4'/>"
+			        & cols & lineas & puntos & ejes & "</svg>"
+			VAR fmtPct = "+0.0 %;-0.0 %;0.0 %"
+			VAR v1 = [% Var Inscripciones vs Semestre Anterior]
+			VAR v2 = [Inscripciones Acumuladas Año]
+			VAR v3 = [% Var Inscripciones Interanual]
+			VAR yr = YEAR ( MAX ( Dim_Calendario[fecha] ) )
+			VAR ly = IF ( uno, ( VALUE ( LEFT ( per, 4 ) ) - 1 ) & RIGHT ( per, 2 ), "año anterior" )
+			VAR col1 = IF ( ISBLANK ( v1 ), "#8A9A90", IF ( v1 < 0, "#C0392B", IF ( v1 > 0, "#1E7B45", "#56665D" ) ) )
+			VAR col3 = IF ( ISBLANK ( v3 ), "#8A9A90", IF ( v3 < 0, "#C0392B", IF ( v3 > 0, "#1E7B45", "#56665D" ) ) )
+			VAR fila = "display:flex;justify-content:space-between;align-items:baseline;gap:6px"
+			VAR lab = "font-size:12px;color:#56665D;white-space:nowrap"
+			VAR num = [CSS Fuente Cifras] & ";font-size:19px;white-space:nowrap"
+			VAR tag = "<span style='" & [CSS Etiqueta DAX] & "'>"
+			VAR tagG = "<span style='" & [CSS Etiqueta DAX] & ";color:#8A9A90;background:#F1F3F2'>"
+			VAR b1 =
+			    "<div style='border-left:3px solid " & col1 & ";padding-left:10px'><div style='" & fila & "'><span style='" & lab & "'>vs semestre anterior</span><span style='" & num & ";color:" & col1 & "'>"
+			        & IF ( ISBLANK ( v1 ), "—", SUBSTITUTE ( FORMAT ( v1, fmtPct ), "-", "−" ) ) & "</span></div>" & tag & "DATEADD −6 meses</span></div>"
+			VAR b2 =
+			    "<div style='border-left:3px solid #C98A1B;padding-left:10px'><div style='" & fila & "'><span style='" & lab & "'>Acumulado " & yr & "</span><span style='" & num & ";color:#17231C'>"
+			        & FORMAT ( COALESCE ( v2, 0 ), "#,0" ) & "</span></div>" & tag & "TOTALYTD</span></div>"
+			VAR b3 =
+			    "<div style='border-left:3px " & IF ( ISBLANK ( v3 ), "dashed #C5D0CA", "solid " & col3 ) & ";padding-left:10px'><div style='" & fila & "'><span style='" & lab & "'>vs " & ly & "</span><span style='" & num & ";color:" & col3 & "'>"
+			        & IF ( ISBLANK ( v3 ), "—", SUBSTITUTE ( FORMAT ( v3, fmtPct ), "-", "−" ) ) & "</span></div>" & IF ( ISBLANK ( v3 ), tagG, tag ) & "SAMEPERIODLASTYEAR</span></div>"
+			VAR cab =
+			    "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>Inscripciones en el tiempo</span>"
+			        & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#1E7B45'></span>Semestre</span>"
+			        & "<span style='" & [CSS Leyenda] & "'><span style='display:inline-block;width:14px;height:2px;background:#C98A1B'></span>Acumulado del año</span></div>"
+			RETURN
+			    IF (
+			        ISBLANK ( mx ),
+			        [HTML Sin Registros],
+			        "<div style='" & [CSS Tarjeta] & "'>" & cab
+			            & "<div style='display:flex;gap:14px;align-items:flex-start'>" & svg
+			            & "<div style='flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;padding-top:2px'>" & b1 & b2 & b3 & "</div></div></div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: 8a77ad11-4a74-4359-a8a0-922fee0ed027
+
+	/// Panel de procedencia: % de Florencia, barra segmentada y tabla por grupo de procedencia.
+	measure 'HTML Procedencia Resumen' =
+			VAR n = [Total Inscripciones]
+			VAR T =
+			    FILTER (
+			        ADDCOLUMNS ( ALL ( Dim_Ubicacion[procedencia_grupo], Dim_Ubicacion[procedencia_orden] ), "@v", [Total Inscripciones] ),
+			        [@v] > 0
+			    )
+			VAR flo = SUMX ( FILTER ( T, Dim_Ubicacion[procedencia_orden] = 1 ), [@v] )
+			VAR barra =
+			    CONCATENATEX (
+			        T,
+			        "<div style='flex:" & [@v] & " 1 0;min-width:3px;background:" & SWITCH ( Dim_Ubicacion[procedencia_orden], 1, "#0E4D2C", 2, "#4FA374", 3, "#A8D5BA", "#C5D0CA" ) & "'></div>",
+			        "", Dim_Ubicacion[procedencia_orden], ASC
+			    )
+			VAR filas =
+			    CONCATENATEX (
+			        T,
+			        "<div style='display:flex;align-items:center;gap:8px;height:23px;border-top:1px solid #EEF2EF;font-size:12px;color:#56665D'>"
+			            & "<span style='" & [CSS Muestra] & ";background:" & SWITCH ( Dim_Ubicacion[procedencia_orden], 1, "#0E4D2C", 2, "#4FA374", 3, "#A8D5BA", "#C5D0CA" ) & "'></span>"
+			            & "<span style='flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & Dim_Ubicacion[procedencia_grupo] & "</span>"
+			            & "<span style='" & [CSS Fuente Cifras] & ";font-size:13px;color:#17231C'>" & FORMAT ( [@v], "#,0" ) & "</span>"
+			            & "<span style='width:40px;text-align:right'>" & FORMAT ( DIVIDE ( [@v], n ), "0 %" ) & "</span></div>",
+			        "", Dim_Ubicacion[procedencia_orden], ASC
+			    )
+			RETURN
+			    IF (
+			        ISBLANK ( n ),
+			        [HTML Sin Registros],
+			        "<div style='" & [CSS Tarjeta] & "'>"
+			            & "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>¿De dónde vienen?</span><span style='" & [CSS Chip] & "'>n = " & FORMAT ( n, "#,0" ) & "</span></div>"
+			            & "<div style='display:flex;align-items:baseline;gap:8px'><span style='" & [CSS Fuente Cifras] & ";font-size:34px;color:#0E4D2C;line-height:1'>" & FORMAT ( DIVIDE ( flo, n ), "0 %" ) & "</span><span style='font-size:12.5px;color:#56665D'>de Florencia</span></div>"
+			            & "<div style='display:flex;gap:2px;height:14px;margin:10px 0 8px 0;border-radius:4px;overflow:hidden'>" & barra & "</div>"
+			            & filas & "</div>"
+			    )
+		displayFolder: Dashboard\HTML
+		lineageTag: 20254983-fcf0-4592-943b-4a7bf2865833
+
+	/// Verde si las inscripciones suben frente al semestre anterior, rojo si bajan y gris sin comparación (formato condicional de la matriz).
+	measure 'Color Var Inscripciones' =
+			VAR v = [% Var Inscripciones vs Semestre Anterior]
+			RETURN SWITCH ( TRUE (), ISBLANK ( v ), "#8A9A90", v > 0, "#1E7B45", v < 0, "#C0392B", "#56665D" )
+		displayFolder: Dashboard\Formato
+		lineageTag: cc2a75a1-1567-48b8-b774-9eaf1a2390e0
+
+	/// Personas distintas acumuladas en el año (DATESYTD) para cada periodo del eje Eje_Periodo; ignora el segmentador de semestre.
+	measure 'Personas Acumuladas Año (serie)' =
+			CALCULATE (
+			    [Personas Acumuladas Año],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\Series
+		lineageTag: 755ce943-fc18-41b6-a9f8-aafe3bfdd88b
+
+	/// Grupos activos por periodo del eje Eje_Periodo; ignora el segmentador de semestre.
+	measure 'Grupos Activos (serie)' =
+			CALCULATE (
+			    [Grupos Activos],
+			    REMOVEFILTERS ( Dim_Calendario ),
+			    TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+			)
+		formatString: #,0
+		displayFolder: Dashboard\Series
+		lineageTag: 25e6a0e0-594a-437d-a0b1-9c5938c36d29
+
+	/// Ícono SVG de 16 px (grupos).
+	measure 'SVG Ícono Grupos' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><rect x='2.5' y='2.5' width='4.5' height='4.5' rx='1.2'/><rect x='9' y='2.5' width='4.5' height='4.5' rx='1.2'/><rect x='2.5' y='9' width='4.5' height='4.5' rx='1.2'/><rect x='9' y='9' width='4.5' height='4.5' rx='1.2'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: d4a51909-c719-4a74-9ff1-916f0e12c589
+
+	/// Ícono SVG de 16 px (varias disciplinas).
+	measure 'SVG Ícono Varias' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><circle cx='6' cy='6' r='3.2'/><circle cx='10.5' cy='9.5' r='3.2'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: e59506fe-700e-4299-86fa-5912cd48714f
+
+	/// Ícono SVG de 16 px (disciplinas).
+	measure 'SVG Ícono Disciplinas' = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M8 2.5l5.5 3L8 8.5 2.5 5.5z'/><path d='M2.5 8.5L8 11.5l5.5-3'/><path d='M2.5 11.2L8 14l5.5-2.8'/></svg>"
+		isHidden
+		displayFolder: Dashboard\HTML\Estilos
+		lineageTag: a66244e2-1795-4b40-8261-c694f460bdc4
+
+	/// Encabezado de Disciplinas y grupos: disciplina líder del semestre y disciplinas sin datos.
+	measure 'HTML Encabezado Disciplinas' =
+			VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+			VAR per = [Periodo Seleccionado]
+			VAR I = [Total Inscripciones]
+			VAR T = ADDCOLUMNS ( VALUES ( Dim_Oferta[disciplina] ), "@a", [Total Inscripciones], "@b", IF ( uno, [Inscripciones Semestre Anterior] ) )
+			VAR top1 = TOPN ( 1, FILTER ( T, NOT ISBLANK ( [@a] ) ), [@a], DESC, Dim_Oferta[disciplina], ASC )
+			VAR lider = CONCATENATEX ( top1, Dim_Oferta[disciplina] )
+			VAR vLider = MAXX ( top1, [@a] )
+			VAR nSin = COUNTROWS ( FILTER ( T, ISBLANK ( [@a] ) && NOT ISBLANK ( [@b] ) ) )
+			VAR iAnt = IF ( uno, [Inscripciones Semestre Anterior] )
+			VAR b = "<b style='color:#17231C;font-weight:600'>"
+			VAR l2 =
+			    IF (
+			        ISBLANK ( I ),
+			        IF ( NOT ISBLANK ( iAnt ), b & "Sin registros</b> en " & per & " · " & FORMAT ( iAnt, "#,0" ) & " inscripciones en " & [Periodo Anterior], "Sin registros para esta selección" ),
+			        b & lider & "</b> lidera con " & b & FORMAT ( vLider, "#,0" ) & "</b> inscripciones (" & FORMAT ( DIVIDE ( vLider, I ), "0 %" ) & ")"
+			            & IF ( NOT uno, " en todos los semestres", " en " & per )
+			            & IF ( nSin > 0, " · <b style='color:#9A6400;font-weight:600'>" & nSin & IF ( nSin = 1, " disciplina", " disciplinas" ) & " sin datos</b>", "" )
+			    )
+			RETURN
+			    "<div style='height:100%;box-sizing:border-box;padding-top:2px;font-family:Segoe UI,sans-serif;overflow:hidden'>"
+			        & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600;font-size:27px;color:#0E4D2C;line-height:1.15;white-space:nowrap'>Disciplinas y grupos</div>"
+			        & "<div style='font-size:13.5px;color:#56665D;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & l2 & "</div></div>"
+		displayFolder: Dashboard\HTML
+		lineageTag: 0e52ec79-ece3-41b9-8ed5-e34037169946
+
+	column inscripcion_id
+		dataType: int64
+		lineageTag: 695db28a-cd69-4aa8-af2d-fbf625b03995
+		sourceColumn: inscripcion_id
+
+	column periodo
+		dataType: string
+		isHidden
+		lineageTag: 780a0d2e-4c94-4641-8e39-aa6a9135cf9b
+		sourceColumn: periodo
+
+	column oferta_key
+		dataType: string
+		isHidden
+		lineageTag: 10c3b9f0-e60e-434b-a2fa-a03a43473722
+		sourceColumn: oferta_key
+
+	column programa_key
+		dataType: string
+		isHidden
+		lineageTag: 16f272c1-2cd0-44df-b42b-3bba4e901097
+		sourceColumn: programa_key
+
+	column persona_key
+		dataType: string
+		isHidden
+		lineageTag: 10c01455-28a1-4a93-a6a2-60b8a8f5c9a4
+		sourceColumn: persona_key
+
+	column ubicacion_key
+		dataType: string
+		isHidden
+		lineageTag: aee187e2-669c-4b4e-ad40-6e47b9f2b309
+		sourceColumn: ubicacion_key
+
+	column edad
+		dataType: int64
+		lineageTag: d6f7845c-c6da-4cfa-925d-42ea91444766
+		sourceColumn: edad
+
+	column promedio_semestre
+		dataType: double
+		lineageTag: 4fe101ad-b824-481b-8261-a6ea36809725
+		sourceColumn: promedio_semestre
+
+	column promedio_acumulado
+		dataType: double
+		lineageTag: 7c120e0d-a740-4770-91cf-3090f668c390
+		sourceColumn: promedio_acumulado
+
+	column peso_kg
+		dataType: double
+		isHidden
+		lineageTag: 303590c8-88bb-427e-8056-94deac1ceb12
+		sourceColumn: peso_kg
+
+	column estatura_m
+		dataType: double
+		isHidden
+		lineageTag: fb69e16d-1006-4411-8dde-c65a7ee5a3d3
+		sourceColumn: estatura_m
+
+	column bloque_desplazado
+		dataType: boolean
+		lineageTag: 98701d83-91e1-42f7-b5fc-2bb52b986b27
+		sourceColumn: bloque_desplazado
+
+	column documento_faltante
+		dataType: boolean
+		lineageTag: 9745afe0-c0ba-43be-8689-b1adcfb5f03b
+		sourceColumn: documento_faltante
+
+	column nombre_partido
+		dataType: boolean
+		lineageTag: d8cb0e5f-efeb-4570-9c12-5e2d2aa7732b
+		sourceColumn: nombre_partido
+
+	column fecha_invalida
+		dataType: boolean
+		lineageTag: a6a7f925-be05-4792-bfd0-621f228cd702
+		sourceColumn: fecha_invalida
+
+	column edad_invalida
+		dataType: boolean
+		lineageTag: 4a561a61-a77f-44a8-a5c9-cbef87d7929b
+		sourceColumn: edad_invalida
+
+	column promedio_escala_corregida
+		dataType: boolean
+		lineageTag: bec305f5-2dd5-423b-ab10-9215b77ef784
+		sourceColumn: promedio_escala_corregida
+
+	column peso_estatura_corregido
+		dataType: boolean
+		lineageTag: 243c7aa5-892d-495b-8c53-447b5cf8be02
+		sourceColumn: peso_estatura_corregido
+
+	column beneficio_en_discapacidad
+		dataType: boolean
+		lineageTag: ecee4f5f-6d19-4e76-b454-287ccf0423a2
+		sourceColumn: beneficio_en_discapacidad
+
+	column archivo
+		dataType: string
+		lineageTag: 77e0b6e7-5962-4417-96bf-03d96ddcc352
+		sourceColumn: archivo
+
+	column hoja
+		dataType: string
+		lineageTag: d162a612-6b62-40ae-8ac8-12eb3d0075a1
+		sourceColumn: hoja
+
+	column fila_origen
+		dataType: string
+		lineageTag: f9da3b29-dc91-441e-b12e-d5c57f4aa3e8
+		sourceColumn: fila_origen
+
+	column layout
+		dataType: string
+		lineageTag: eab1bee9-d67f-4959-9167-d1b513455faf
+		sourceColumn: layout
+
+	column notas
+		dataType: string
+		lineageTag: 5aec15fe-bdc2-40ae-b6aa-bd93ea2085ef
+		sourceColumn: notas
+
+	column logros
+		dataType: string
+		lineageTag: 083d59b9-943c-41b9-ac0c-2e187ad58f3a
+		sourceColumn: logros
+
+	column seguimiento
+		dataType: string
+		lineageTag: 897697c3-987c-4d37-9c7e-c95a0a0e6223
+		sourceColumn: seguimiento
+
+	/// Fecha de inicio del semestre al que pertenece la inscripción (ancla para Dim_Calendario).
+	column fecha_periodo
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: c4675cae-89f4-46b4-b8d8-034564ad48cd
+		summarizeBy: none
+		sourceColumn: fecha_periodo
+
+	/// Orden de rango_edad (1 = Menos de 18 … 6 = Sin dato).
+	column rango_edad_orden =
+			VAR e = Fact_Inscripciones[edad]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( e ) || Fact_Inscripciones[edad_invalida] = TRUE (), 6,
+			        e < 18, 1,
+			        e <= 20, 2,
+			        e <= 24, 3,
+			        e <= 29, 4,
+			        5
+			    )
+		isHidden
+		formatString: 0
+		lineageTag: 6fb3548c-d733-40b5-8ba8-0323fb7fed91
+		summarizeBy: none
+
+	/// Rango de edad al momento de la inscripción: Menos de 18, 18–20, 21–24, 25–29, 30 y más, Sin dato (edad vacía o marcada como inválida).
+	column rango_edad =
+			VAR e = Fact_Inscripciones[edad]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( e ) || Fact_Inscripciones[edad_invalida] = TRUE (), "Sin dato",
+			        e < 18, "Menos de 18",
+			        e <= 20, "18–20",
+			        e <= 24, "21–24",
+			        e <= 29, "25–29",
+			        "30 y más"
+			    )
+		lineageTag: 88615d68-6e0f-4d1c-8e89-0c138310a285
+		summarizeBy: none
+		sortByColumn: rango_edad_orden
+
+	partition Fact_Inscripciones = m
+		mode: import
+		source =
+				let
+				    Origen = #"08_Fact_Limpia",
+				    fnKeyPart = (v as nullable any) as text => if v = null then "" else Text.Upper(Text.Trim(Text.From(v))),
+				    ConOferta = Table.AddColumn(
+				        Origen,
+				        "oferta_key",
+				        each Text.Combine(
+				            {
+				                fnKeyPart([disciplina]),
+				                fnKeyPart([grupo]),
+				                fnKeyPart([proceso]),
+				                fnKeyPart([publico]),
+				                fnKeyPart([grupo_artistico])
+				            },
+				            "|"
+				        ),
+				        type text
+				    ),
+				    ConPrograma = Table.AddColumn(
+				        ConOferta,
+				        "programa_key",
+				        each Text.Combine(
+				            {
+				                fnKeyPart([programa]),
+				                fnKeyPart([facultad]),
+				                fnKeyPart([nivel])
+				            },
+				            "|"
+				        ),
+				        type text
+				    ),
+				    ConUbicacion = Table.AddColumn(
+				        ConPrograma,
+				        "ubicacion_key",
+				        each Text.Combine(
+				            {
+				                fnKeyPart([municipio]),
+				                fnKeyPart([departamento])
+				            },
+				            "|"
+				        ),
+				        type text
+				    ),
+				    Final = Table.SelectColumns(
+				        ConUbicacion,
+				        {
+				            "inscripcion_id", "periodo", "oferta_key", "programa_key", "persona_key", "ubicacion_key",
+				            "edad", "promedio_semestre", "promedio_acumulado", "peso_kg", "estatura_m",
+				            "bloque_desplazado", "documento_faltante", "nombre_partido", "fecha_invalida",
+				            "edad_invalida", "promedio_escala_corregida", "peso_estatura_corregido", "beneficio_en_discapacidad",
+				            "archivo", "hoja", "fila_origen", "layout", "notas", "logros", "seguimiento"
+				        }
+				    ),
+				    Tipos = Table.TransformColumnTypes(
+				        Final,
+				        {
+				            {"inscripcion_id", Int64.Type},
+				            {"edad", Int64.Type},
+				            {"promedio_semestre", type number},
+				            {"promedio_acumulado", type number},
+				            {"peso_kg", type number},
+				            {"estatura_m", type number},
+				            {"bloque_desplazado", type logical},
+				            {"documento_faltante", type logical},
+				            {"nombre_partido", type logical},
+				            {"fecha_invalida", type logical},
+				            {"edad_invalida", type logical},
+				            {"promedio_escala_corregida", type logical},
+				            {"peso_estatura_corregido", type logical},
+				            {"beneficio_en_discapacidad", type logical}
+				        }
+				    ),
+				    ConFechaPeriodo = Table.NestedJoin(
+				        Tipos, {"periodo"},
+				        Cat_Periodos, {"periodo"},
+				        "cat_periodo", JoinKind.LeftOuter
+				    ),
+				    FechaExpandida = Table.ExpandTableColumn(
+				        ConFechaPeriodo, "cat_periodo",
+				        {"fecha_inicio"}, {"fecha_periodo"}
+				    ),
+				    TiposFinal = Table.TransformColumnTypes(FechaExpandida, {{"fecha_periodo", type date}})
+				in
+				    TiposFinal
+

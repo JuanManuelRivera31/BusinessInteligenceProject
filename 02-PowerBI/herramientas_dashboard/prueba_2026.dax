@@ -1,0 +1,26 @@
+EVALUATE ROW ( "cal_min", MIN ( Dim_Calendario[fecha] ), "cal_max", MAX ( Dim_Calendario[fecha] ), "dias", COUNTROWS ( Dim_Calendario ), "hechos", COUNTROWS ( Fact_Inscripciones ), "personas", DISTINCTCOUNT ( Fact_Inscripciones[persona_key] ) )
+-- ----
+EVALUATE SUMMARIZECOLUMNS ( Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_selector], Dim_Calendario[periodo_con_datos] )
+-- ----
+EVALUATE Eje_Periodo
+-- ----
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "periodo", [Periodo Seleccionado], "anterior", [Periodo Anterior],
+        "personas", [Personas Distintas], "pers_ant", [Personas Semestre Anterior],
+        "insc", [Total Inscripciones], "insc_ant", [Inscripciones Semestre Anterior],
+        "insc_mismo_sem_anio_ant", [Inscripciones Mismo Semestre Año Anterior], "var_interanual", [% Var Inscripciones Interanual],
+        "pers_ytd", [Personas Acumuladas Año], "insc_ytd", [Inscripciones Acumuladas Año],
+        "continuan", [Personas que Continúan], "nuevas", [Personas Nuevas], "no_continuan", [Personas que No Continúan]
+    ),
+    Dim_Calendario[periodo_selector] = "Último semestre"
+)
+-- ----
+EVALUATE
+CALCULATETABLE (
+    SUMMARIZECOLUMNS ( Dim_Oferta[disciplina], Dim_Oferta[modalidad], Dim_Oferta[grupo_artistico], "insc", [Total Inscripciones], "color", [Color Disciplina] ),
+    Dim_Calendario[periodo_nombre] = "2026-1"
+)
+-- ----
+EVALUATE SELECTCOLUMNS ( FILTER ( INFO.MEASURES (), [State] <> 1 ), "medida_con_error", [Name], "err", [ErrorMessage] )

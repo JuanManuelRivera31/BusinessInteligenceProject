@@ -1,0 +1,79 @@
+/// Dimension de programa academico
+table Dim_Programa
+	lineageTag: 308a0fea-6b63-4e32-a90a-ba8690609f1a
+
+	column programa_key
+		dataType: string
+		isHidden
+		lineageTag: ab9f0086-f9e0-4c75-a3e0-377ecac923ef
+		sourceColumn: programa_key
+
+	column programa
+		dataType: string
+		lineageTag: 806eeb56-496d-4737-bc14-d37679f8c25c
+		sourceColumn: programa
+
+	column facultad
+		dataType: string
+		lineageTag: 4083006c-8536-47cc-80d5-278635f7911b
+		sourceColumn: facultad
+
+	column nivel
+		dataType: string
+		lineageTag: 22e58fd6-7260-49ee-b493-44cbe446e00a
+		sourceColumn: nivel
+
+	/// Facultad para mostrar: los no estudiantes (sin programa académico) aparecen como "No aplica (no estudiante)" en lugar de (En blanco).
+	column facultad_etiqueta =
+			IF (
+			    ISBLANK ( Dim_Programa[facultad] ) || Dim_Programa[facultad] = "",
+			    "No aplica (no estudiante)",
+			    Dim_Programa[facultad]
+			)
+		lineageTag: 29686b1b-81de-444a-9615-c70b564ca8ef
+		summarizeBy: none
+
+	/// Nombre corto de la facultad para gráficos estrechos (p. ej., "Contables y Económicas"). Si no hay nombre corto, usa el completo.
+	column facultad_corta =
+			SWITCH (
+			    Dim_Programa[facultad_etiqueta],
+			    "Ciencias de la Educación", "Educación",
+			    "Ciencias Contables, Económicas y Administrativas", "Contables y Económicas",
+			    "Ciencias de la Salud", "Salud",
+			    "Ciencias Agropecuarias", "Agropecuarias",
+			    "Ciencias Básicas", "Básicas",
+			    "Derecho y Ciencias Políticas", "Derecho",
+			    "No aplica (no estudiante)", "No estudiantes",
+			    Dim_Programa[facultad_etiqueta]
+			)
+		lineageTag: fa86f59d-ab53-4859-9107-d109aaba74cb
+		summarizeBy: none
+
+	partition Dim_Programa = m
+		mode: import
+		source =
+				let
+				    Origen = #"08_Fact_Limpia",
+				    fnKeyPart = (v as nullable any) as text => if v = null then "" else Text.Upper(Text.Trim(Text.From(v))),
+				    Base = Table.SelectColumns(Origen, {"programa", "facultad", "nivel"}),
+				    ConClave = Table.AddColumn(
+				        Base,
+				        "programa_key",
+				        each Text.Combine(
+				            {
+				                fnKeyPart([programa]),
+				                fnKeyPart([facultad]),
+				                fnKeyPart([nivel])
+				            },
+				            "|"
+				        ),
+				        type text
+				    ),
+				    Unico = Table.Distinct(ConClave, {"programa_key"}),
+				    Resultado = Table.Sort(
+				        Table.ReorderColumns(Unico, {"programa_key", "programa", "facultad", "nivel"}),
+				        {{"programa", Order.Ascending}, {"facultad", Order.Ascending}}
+				    )
+				in
+				    Resultado
+

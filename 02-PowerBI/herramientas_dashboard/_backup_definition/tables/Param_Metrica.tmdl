@@ -1,0 +1,44 @@
+table Param_Metrica
+	lineageTag: 06004eb1-fbe5-4c50-af31-434c0bef1fa8
+
+	column 'Param_Metrica Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4fd71fcb-4839-4cc3-b324-0264532a0f8f
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	column 'Param_Metrica Fields'
+		dataType: string
+		isHidden
+		lineageTag: 8999b4df-9510-48a7-b58f-9679962e7971
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Param_Metrica Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column Param_Metrica
+		dataType: string
+		lineageTag: c23579e6-0808-4645-931c-ea913efdcbbb
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Param_Metrica Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Param_Metrica Fields'
+
+	partition Param_Metrica = calculated
+		mode: import
+		source =
+				{
+				    ("Inscripciones", NAMEOF('Fact_Inscripciones'[Total Inscripciones]), 0),
+				    ("Personas", NAMEOF('Fact_Inscripciones'[Personas Distintas]), 1),
+				    ("% Continuidad", NAMEOF('Fact_Inscripciones'[% Continuidad]), 2)
+				}
+

@@ -1,0 +1,193 @@
+MEASURE Fact_Inscripciones[HTML Encabezado Procedencia] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR per = [Periodo Seleccionado]
+    VAR I = [Total Inscripciones]
+    VAR b = "<b style='color:#17231C;font-weight:600'>"
+    VAR l2 =
+        IF (
+            ISBLANK ( I ),
+            "Sin registros para esta selección",
+            b & FORMAT ( [% Fuera de Florencia], "0 %" ) & " viene de fuera de Florencia</b> · " & b & FORMAT ( COALESCE ( [% Fuera del Caquetá], 0 ), "0 %" ) & "</b> de fuera del Caquetá · "
+                & b & FORMAT ( COALESCE ( [Municipios Distintos], 0 ), "#,0" ) & IF ( [Municipios Distintos] = 1, " municipio</b>", " municipios</b>" ) & IF ( uno, " en " & per, " en todos los semestres" )
+        )
+    RETURN
+        "<div style='height:100%;box-sizing:border-box;padding-top:2px;font-family:Segoe UI,sans-serif;overflow:hidden'>"
+            & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600;font-size:27px;color:#0E4D2C;line-height:1.15;white-space:nowrap'>Procedencia</div>"
+            & "<div style='font-size:13.5px;color:#56665D;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & l2 & "</div></div>"
+
+MEASURE Fact_Inscripciones[HTML Inicio] =
+    -- Portada: panel verde con el título y 6 tarjetas (una por página) con la cifra principal del último semestre con datos.
+    -- No depende de los filtros: todo se calcula para "Último semestre". Los botones transparentes van encima de las tarjetas.
+    VAR ult = CALCULATE ( SELECTEDVALUE ( Dim_Calendario[periodo_nombre] ), REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR antU = CALCULATE ( [Periodo Anterior], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR per =
+        CALCULATETABLE ( SUMMARIZE ( Fact_Inscripciones, Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_orden] ), REMOVEFILTERS () )
+    VAR ini = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], ASC ), Dim_Calendario[periodo_nombre] )
+    VAR rango = IF ( ini = ult, ult, ini & " → " & ult )
+    VAR pers = CALCULATE ( [Personas Distintas], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR dP = CALCULATE ( [% Var Personas vs Semestre Anterior], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR grp = CALCULATE ( [Grupos Activos], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR nd = CALCULATE ( COUNTROWS ( SUMMARIZE ( Fact_Inscripciones, Dim_Oferta[disciplina] ) ), REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR lider =
+        CALCULATE (
+            MAXX ( TOPN ( 1, VALUES ( Dim_Oferta[disciplina] ), [Total Inscripciones], DESC, Dim_Oferta[disciplina], ASC ), Dim_Oferta[disciplina] ),
+            REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre"
+        )
+    VAR muj = CALCULATE ( [% Mujeres], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR est = CALCULATE ( [% Estudiantes], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR edad = CALCULATE ( [Edad Promedio], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR fuera = CALCULATE ( [% Fuera de Florencia], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR mun = CALCULATE ( [Municipios Distintos], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR cont = CALCULATE ( [% Continuidad], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR nuevas = CALCULATE ( [Personas Nuevas], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR ins = CALCULATE ( [Total Inscripciones], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR cmp = DIVIDE ( CALCULATE ( [Inscripciones Completas], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" ), ins )
+    VAR nCat = CALCULATE ( [Valores sin Catálogo], REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR tit = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( [Título Proyecto], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+    -- estilos
+    VAR fD = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600"
+    VAR tile = "position:absolute;box-sizing:border-box;width:372px;height:184px;background:#FFFFFF;border:1px solid #E1E8E4;border-radius:14px;box-shadow:0 2px 6px rgba(14,77,44,.07);padding:16px 18px;display:flex;flex-direction:column;overflow:hidden"
+    VAR cab = "display:flex;align-items:center;gap:10px"
+    VAR ico = "<span style='width:30px;height:30px;border-radius:9px;background:#E5F2EA;display:inline-flex;align-items:center;justify-content:center;flex:none'>"
+    VAR nom = "<span style='" & fD & ";font-size:17px;color:#17231C'>"
+    VAR preg = "<div style='font-size:12.5px;color:#8A9A90;margin-top:6px'>"
+    VAR big = "<div style='margin-top:auto;" & fD & ";font-size:40px;color:#0E4D2C;line-height:1'>"
+    VAR cap = "<div style='font-size:12.5px;color:#56665D;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"
+    VAR ver = "<div style='position:absolute;right:18px;top:20px;font-size:12px;font-weight:600;color:#1E7B45'>Ver página ›</div>"
+    VAR uni = "<span style='font-size:18px;color:#1E7B45'>"
+    VAR pillVar =
+        IF (
+            ISBLANK ( dP ), "",
+            " <span style='" & IF ( dP < 0, [CSS Píldora Roja], [CSS Píldora Verde] ) & ";font-size:11px;padding:1px 7px'>" & IF ( dP < 0, "▼ ", "▲ " )
+                & SUBSTITUTE ( FORMAT ( ABS ( dP ), "0.0 %" ), "-", "−" ) & "</span>"
+        )
+    VAR t1 =
+        "<div style='" & tile & ";left:480px;top:112px'>" & ver & "<div style='" & cab & "'>" & ico & [SVG Ícono Personas] & "</span>" & nom & "Resumen</span></div>"
+            & preg & "¿Cuántas personas participan?</div>"
+            & big & FORMAT ( pers, "#,0" ) & uni & IF ( pers = 1, " persona", " personas" ) & "</span></div>"
+            & cap & "en " & ult & IF ( NOT ISBLANK ( dP ), " · frente a " & antU, "" ) & pillVar & "</div></div>"
+    VAR t2 =
+        "<div style='" & tile & ";left:868px;top:112px'>" & ver & "<div style='" & cab & "'>" & ico & [SVG Ícono Disciplinas] & "</span>" & nom & "Disciplinas y grupos</span></div>"
+            & preg & "¿Qué oferta crece y cuál cae?</div>"
+            & big & FORMAT ( grp, "#,0" ) & uni & IF ( grp = 1, " grupo activo", " grupos activos" ) & "</span></div>"
+            & cap & "en " & nd & IF ( nd = 1, " disciplina", " disciplinas" ) & IF ( NOT ISBLANK ( lider ), " · lidera " & lider, "" ) & "</div></div>"
+    VAR t3 =
+        "<div style='" & tile & ";left:480px;top:312px'>" & ver & "<div style='" & cab & "'>" & ico & [SVG Ícono Estudiantes] & "</span>" & nom & "Perfil</span></div>"
+            & preg & "¿A quiénes atendemos?</div>"
+            & big & FORMAT ( muj * 100, "0" ) & uni & " % mujeres</span></div>"
+            & cap & FORMAT ( est, "0 %" ) & " estudiantes · edad promedio " & FORMAT ( edad, "0.0" ) & " años</div></div>"
+    VAR t4 =
+        "<div style='" & tile & ";left:868px;top:312px'>" & ver & "<div style='" & cab & "'>" & ico & [SVG Ícono Mapa] & "</span>" & nom & "Procedencia</span></div>"
+            & preg & "¿De dónde vienen?</div>"
+            & big & FORMAT ( COALESCE ( fuera, 0 ) * 100, "0" ) & uni & " % de fuera de Florencia</span></div>"
+            & cap & FORMAT ( mun, "#,0" ) & IF ( mun = 1, " municipio de origen en ", " municipios de origen en " ) & ult & "</div></div>"
+    VAR t5 =
+        "<div style='" & tile & ";left:480px;top:512px'>" & ver & "<div style='" & cab & "'>" & ico & [SVG Ícono Continuidad] & "</span>" & nom & "Permanencia</span></div>"
+            & preg & "¿Quiénes vuelven y quiénes llegan?</div>"
+            & big & IF ( ISBLANK ( cont ), "—", FORMAT ( cont * 100, "0" ) & uni & " % volvió</span>" ) & "</div>"
+            & cap & IF ( ISBLANK ( cont ), "se mide desde el 2.º semestre con datos", "de " & antU & " · " & FORMAT ( nuevas, "#,0" ) & " personas nuevas" ) & "</div></div>"
+    VAR t6 =
+        "<div style='" & tile & ";left:868px;top:512px'>" & ver & "<div style='" & cab & "'>" & ico & [SVG Ícono Completo] & "</span>" & nom & "Calidad y método</span></div>"
+            & preg & "¿Cuánto podemos confiar en las cifras?</div>"
+            & big & FORMAT ( cmp * 100, "0" ) & uni & " % completas</span></div>"
+            & cap & "con sus campos clave · " & IF ( nCat = 0, "todo en los catálogos", nCat & " fuera del catálogo" ) & "</div></div>"
+    VAR panel =
+        "<div style='position:absolute;left:0;top:0;width:440px;height:720px;background:#0E4D2C'></div>"
+            & "<div style='position:absolute;left:48px;top:196px;width:350px;font-size:11px;letter-spacing:.12em;color:#A8D5BA;font-weight:600'>BIENESTAR UNIVERSITARIO</div>"
+            & "<div style='position:absolute;left:48px;top:218px;width:350px;" & fD & ";font-size:46px;line-height:1.04;color:#FFFFFF'>" & tit & "</div>"
+            & "<div style='position:absolute;left:48px;top:334px;width:330px;font-size:15px;line-height:1.45;color:#CFE6D7'>Inscripciones a los grupos de Arte y Cultura de la Universidad de la Amazonia</div>"
+            & "<div style='position:absolute;left:48px;top:410px'><span style='display:inline-block;background:#FFFFFF;color:#0E4D2C;border-radius:999px;padding:5px 14px;" & fD & ";font-size:14px'>Datos " & rango & "</span></div>"
+            & "<div style='position:absolute;left:48px;top:600px;width:340px;border-top:1px solid rgba(255,255,255,.18);padding-top:14px;font-size:12.5px;line-height:1.5;color:#CFE6D7'>"
+            & "Haz clic en una tarjeta para abrir su página. En cada página puedes elegir el semestre y filtrar por disciplina, modalidad, estamento y facultad.</div>"
+    VAR cabeza =
+        "<div style='position:absolute;left:480px;top:40px;" & fD & ";font-size:23px;color:#0E4D2C'>Elige una página</div>"
+            & "<div style='position:absolute;left:480px;top:72px;font-size:13px;color:#56665D'>Cifras de " & ult & ", el último semestre con datos</div>"
+    RETURN
+        "<div style='position:relative;width:1280px;height:720px;background:#F2F5F3;font-family:Segoe UI,sans-serif;overflow:hidden'>"
+            & panel & cabeza & t1 & t2 & t3 & t4 & t5 & t6 & "</div>"
+
+MEASURE Fact_Inscripciones[HTML Método Calidad] =
+    VAR ult = CALCULATE ( SELECTEDVALUE ( Dim_Calendario[periodo_nombre] ), REMOVEFILTERS (), Dim_Calendario[periodo_selector] = "Último semestre" )
+    VAR sd =
+        CALCULATE (
+            CONCATENATEX (
+                FILTER (
+                    VALUES ( Dim_Oferta[disciplina] ),
+                    ISBLANK ( CALCULATE ( [Total Inscripciones], Dim_Calendario[periodo_selector] = "Último semestre" ) )
+                        && NOT ISBLANK ( [Total Inscripciones] )
+                ),
+                Dim_Oferta[disciplina], ", "
+            ),
+            REMOVEFILTERS ()
+        )
+    VAR nSd = IF ( sd = "", 0, LEN ( sd ) - LEN ( SUBSTITUTE ( sd, ",", "" ) ) + 1 )
+    VAR aTot = CALCULATE ( [Archivos Fuente], REMOVEFILTERS () )
+    VAR d2 =
+        CALCULATE (
+            COUNTROWS ( FILTER ( VALUES ( Dim_Persona[documento] ), NOT ISBLANK ( Dim_Persona[documento] ) && CALCULATE ( DISTINCTCOUNT ( Dim_Persona[nombre] ) ) > 1 ) ),
+            REMOVEFILTERS ()
+        )
+    VAR card = "background:#FFFFFF;border:1px solid #E1E8E4;border-radius:12px;box-shadow:0 2px 5px rgba(14,77,44,.07);padding:8px 12px;box-sizing:border-box;overflow:hidden;min-height:0;border-left:4px solid "
+    VAR tit = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:13.5px;font-weight:600;color:#17231C;margin-bottom:4px"
+    VAR ul = "<ul style='margin:0;padding-left:15px;font-size:11px;line-height:1.3;color:#3A4A41'>"
+    VAR c1 =
+        "<div style='" & card & "#1E7B45'><div style='" & tit & "'>Fuentes</div>" & ul
+            & "<li>" & aTot & " archivos de Excel: uno por semestre, disciplina y público</li>"
+            & "<li>Catálogos de programas, municipios, grupos y periodos</li></ul></div>"
+    VAR c2 =
+        "<div style='" & card & "#0E4D2C'><div style='" & tit & "'>Privacidad</div>" & ul
+            & "<li>Sin nombres, documentos, correos ni teléfonos</li>"
+            & "<li>En Perfil se ocultan los grupos de menos de 5 personas</li></ul></div>"
+    VAR c3 =
+        "<div style='" & card & "#C98A1B'><div style='" & tit & "'>Limitaciones</div>" & ul
+            & IF ( sd <> "", "<li>" & IF ( nSd > 2, nSd & " disciplinas", sd ) & " sin registros en " & ult & "</li>" )
+            & "<li>Víctima: solo se pregunta a estudiantes</li>"
+            & IF ( d2 > 0, "<li>" & d2 & " documentos con 2 nombres cuentan doble</li>" )
+            & "</ul></div>"
+    VAR c4 =
+        "<div style='" & card & "#4FA374'><div style='" & tit & "'>Cómo actualizar</div>" & ul
+            & "<li>Copiar los archivos en 01-Crudos y registrarlos en mapeo_fuentes.xlsx</li>"
+            & "<li>Agregar el periodo en catalogos.xlsx e Inicio → Actualizar</li></ul></div>"
+    RETURN
+        "<div style='display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;height:100%;box-sizing:border-box;padding:0 0 5px 0;font-family:Segoe UI,sans-serif'>"
+            & c1 & c2 & c3 & c4 & "</div>"
+
+MEASURE Fact_Inscripciones[% Mujeres] =
+    DIVIDE (
+        CALCULATE ( [Personas Distintas], Dim_Persona[sexo] = "Mujer" ) + 0,
+        CALCULATE ( [Personas Distintas], Dim_Persona[sexo] IN { "Mujer", "Hombre" } )
+    )
+
+MEASURE Fact_Inscripciones[% Estudiantes] =
+    DIVIDE (
+        CALCULATE ( [Personas Distintas], Dim_Persona[comunidad] = "Estudiante" ) + 0,
+        [Personas Distintas]
+    )
+
+MEASURE Fact_Inscripciones[% Personas con Beneficio] =
+    DIVIDE (
+        CALCULATE (
+            [Personas Distintas],
+            NOT ISBLANK ( Dim_Persona[beneficio] ),
+            Dim_Persona[beneficio] <> "Ninguno / No aplica"
+        ) + 0,
+        CALCULATE ( [Personas Distintas], NOT ISBLANK ( Dim_Persona[beneficio] ) )
+    )
+
+MEASURE Fact_Inscripciones[% Victimas] =
+    DIVIDE (
+        CALCULATE ( [Personas Distintas], Dim_Persona[victima] = "Sí" ) + 0,
+        CALCULATE ( [Personas Distintas], Dim_Persona[victima] IN { "Sí", "No" } )
+    )
+
+MEASURE Fact_Inscripciones[% Fuera del Caquetá] =
+    DIVIDE (
+        CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] = 3 ) + 0,
+        [Total Inscripciones]
+    )
+
+MEASURE Fact_Inscripciones[% Fuera de Florencia] =
+    DIVIDE (
+        CALCULATE ( [Total Inscripciones], Dim_Ubicacion[procedencia_orden] <> 1 ) + 0,
+        [Total Inscripciones]
+    )

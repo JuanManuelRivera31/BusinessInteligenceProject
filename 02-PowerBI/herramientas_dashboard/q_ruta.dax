@@ -1,0 +1,1 @@
+EVALUATE ROW ( "hechos", COUNTROWS ( Fact_Inscripciones ), "ruta", MAXX ( FILTER ( INFO.EXPRESSIONS (), [Name] = "RutaDatos" ), [Expression] ) )

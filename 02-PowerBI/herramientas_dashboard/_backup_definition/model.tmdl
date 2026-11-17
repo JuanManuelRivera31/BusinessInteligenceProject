@@ -1,0 +1,39 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-CO
+	valueFilterBehavior: independent
+	dataAccessOptions
+		fastCombine
+		legacyRedirects
+		returnErrorValuesAsNull
+
+/// Errores en las consultas cargadas en 1/11/2026 4:42:15 p. m..
+queryGroup 'Errores en las consultas: 1/11/2026 4:42:15 p  m'
+
+	annotation PBI_QueryGroupOrder = 0
+
+/// Errores en las consultas cargadas en 1/11/2026 4:59:25 p. m..
+queryGroup 'Errores en las consultas: 1/11/2026 4:59:25 p  m'
+
+	annotation PBI_QueryGroupOrder = 1
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+annotation PBI_QueryOrder = ["RutaDatos","01_Archivos","02_Hojas","03_Mapeo","04_Hojas_Mapeadas","05_Staging_04_06","06_Staging_04_05","07_Fact_Staging","08_Fact_Limpia","RutaExternos","RutaMapeo","RutaCatalogos","Dim_Oferta","Dim_Programa","Dim_Ubicacion","Dim_Persona","Fact_Inscripciones","Cat_Periodos","Dim_Calendario"]
+
+ref table Dim_Oferta
+ref table Dim_Programa
+ref table Dim_Ubicacion
+ref table Dim_Persona
+ref table Fact_Inscripciones
+ref table Dim_Calendario
+ref table Eje_Periodo
+ref table Aux_Correcciones
+ref table Param_VerPor
+ref table Param_Metrica
+
+ref cultureInfo es-ES
+

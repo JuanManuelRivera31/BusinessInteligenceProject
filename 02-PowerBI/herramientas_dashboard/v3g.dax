@@ -1,0 +1,126 @@
+MEASURE Fact_Inscripciones[HTML Procedencia Semestres] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR sel = IF ( uno, VALUES ( Dim_Calendario[periodo_nombre] ) )
+    VAR T0 =
+        FILTER (
+            ADDCOLUMNS ( ALL ( Eje_Periodo[periodo_nombre], Eje_Periodo[periodo_orden] ), "@tot", [Inscripciones (serie)] ),
+            NOT ISBLANK ( [@tot] )
+        )
+    VAR T = ADDCOLUMNS ( T0, "@k", RANKX ( T0, Eje_Periodo[periodo_orden], , ASC, DENSE ) )
+    VAR n = COUNTROWS ( T )
+    VAR kSel = IF ( uno, MAXX ( FILTER ( T, Eje_Periodo[periodo_nombre] = sel ), [@k] ), n )
+    VAR rowH = MIN ( 40, INT ( 100 / MAX ( n, 1 ) ) )
+    VAR barH = MAX ( 12, rowH - 10 )
+    VAR G =
+        ADDCOLUMNS (
+            CALCULATETABLE ( SUMMARIZE ( Dim_Ubicacion, Dim_Ubicacion[procedencia_grupo], Dim_Ubicacion[procedencia_orden] ), REMOVEFILTERS ( Dim_Ubicacion ) ),
+            "@col", SWITCH ( Dim_Ubicacion[procedencia_grupo], "Florencia", "#0E4D2C", "Resto del Caquetá", "#4FA374", "Fuera del Caquetá", "#A8D5BA", "#C5D0CA" ),
+            "@txt", IF ( Dim_Ubicacion[procedencia_grupo] IN { "Florencia", "Resto del Caquetá" }, "#FFFFFF", "#17231C" )
+        )
+    VAR filas =
+        CONCATENATEX (
+            T,
+            VAR esSel = [@k] = kSel
+            VAR tot = [@tot]
+            VAR segs =
+                CONCATENATEX (
+                    G,
+                    VAR v = [Inscripciones (serie)]
+                    VAR s = DIVIDE ( v, tot )
+                    RETURN
+                        IF (
+                            s > 0,
+                            "<div style='width:" & FORMAT ( s * 100, "0.00", "en-US" ) & "%;background:" & [@col] & ";color:" & [@txt]
+                                & ";display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;" & [CSS Fuente Cifras] & ";font-size:11px'>"
+                                & IF ( s >= 0.07, FORMAT ( s * 100, "0" ) & " %" ) & "</div>"
+                        ),
+                    "",
+                    Dim_Ubicacion[procedencia_orden], ASC
+                )
+            RETURN
+                "<div style='display:flex;align-items:center;gap:10px;height:" & rowH & "px'>"
+                    & "<span style='width:48px;flex:none;font-size:12px;font-weight:" & IF ( esSel, "600;color:#17231C", "400;color:#8A9A90" ) & "'>" & Eje_Periodo[periodo_nombre] & "</span>"
+                    & "<div style='flex:1;display:flex;gap:2px;height:" & barH & "px;border-radius:6px;overflow:hidden;opacity:" & IF ( esSel, "1", ".55" ) & "'>" & segs & "</div>"
+                    & "<span style='width:34px;flex:none;text-align:right;font-size:11px;color:#8A9A90'>" & FORMAT ( tot, "#,0" ) & "</span></div>",
+            "",
+            [@k], ASC
+        )
+    VAR ley =
+        "<div style='display:flex;gap:14px;margin-top:6px;padding-left:58px;flex-wrap:wrap'>"
+            & CONCATENATEX ( G, "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:" & [@col] & "'></span>" & Dim_Ubicacion[procedencia_grupo] & "</span>", "", Dim_Ubicacion[procedencia_orden], ASC )
+            & "</div>"
+    RETURN
+        IF (
+            n = 0,
+            [HTML Sin Registros],
+            "<div style='" & [CSS Tarjeta] & "'>"
+                & "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>De dónde vienen, por semestre</span><span style='" & [CSS Leyenda] & "'>inscripciones</span></div>"
+                & filas & ley & "</div>"
+        )
+
+MEASURE Fact_Inscripciones[HTML Continuidad Grupos] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR ant = [Periodo Anterior]
+    VAR pAnt = [Personas Semestre Anterior]
+    VAR prom = [% Continuidad]
+    VAR t0 =
+        FILTER (
+            ADDCOLUMNS (
+                VALUES ( Dim_Oferta[grupo_artistico] ),
+                "@b", [Personas Semestre Anterior],
+                "@c", [% Continuidad],
+                "@n", [Personas que Continúan],
+                "@col", [Color Disciplina],
+                "@a", [Personas Distintas]
+            ),
+            NOT ISBLANK ( [@b] )
+        )
+    VAR t = FILTER ( t0, [@b] >= 5 )
+    VAR per = [Periodo Seleccionado]
+    VAR nG = COUNTROWS ( t )
+    VAR nOc = COUNTROWS ( t0 ) - nG
+    VAR alto = IF ( nOc > 0, 136, 152 )
+    VAR rowH = MAX ( 15, MIN ( 26, INT ( alto / MAX ( nG, 1 ) ) ) )
+    VAR fs = IF ( rowH < 20, "11px", "12px" )
+    VAR W = 180
+    VAR xP = INT ( 2 + ( W - 4 ) * COALESCE ( prom, 0 ) )
+    VAR filas =
+        CONCATENATEX (
+            t,
+            VAR c = COALESCE ( [@c], 0 )
+            VAR sinIns = ISBLANK ( [@a] )
+            VAR nom = SUBSTITUTE ( SUBSTITUTE ( SUBSTITUTE ( Dim_Oferta[grupo_artistico], "&", "&amp;" ), "<", "&lt;" ), ">", "&gt;" )
+            VAR wv = INT ( ( W - 4 ) * c + 0.5 )
+            VAR svg =
+                "<svg width='" & W & "' height='14' viewBox='0 0 " & W & " 14' style='flex:none'>"
+                    & "<rect x='2' y='3' width='" & ( W - 4 ) & "' height='8' rx='4' fill='#EEF2EF'/>"
+                    & IF ( wv > 0, "<rect x='2' y='3' width='" & MAX ( wv, 6 ) & "' height='8' rx='4' fill='" & [@col] & "'/>" )
+                    & IF ( NOT ISBLANK ( prom ), "<line x1='" & xP & "' y1='0' x2='" & xP & "' y2='14' stroke='#17231C' stroke-width='1.5' stroke-dasharray='2 2' opacity='.55'/>" )
+                    & "</svg>"
+            RETURN
+                "<div style='display:flex;align-items:center;gap:10px;box-sizing:border-box;height:" & rowH & "px;border-top:1px solid #EEF2EF'>"
+                    & "<span style='" & [CSS Muestra] & ";background:" & [@col] & "'></span>"
+                    & "<span style='width:150px;flex:none;font-size:" & fs & ";font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & nom & "</span>"
+                    & IF ( sinIns, "<span style='width:" & W & "px;flex:none'><span style='" & [CSS Píldora Sin Datos] & ";font-size:10px;padding:0 7px;line-height:11px'>sin inscripciones en " & per & "</span></span>", svg )
+                    & "<span style='flex:1;text-align:right;font-size:11px;white-space:nowrap'>"
+                    & IF ( sinIns, "<span style='color:#8A9A90'>base " & [@b] & "</span>",
+                        "<span style='" & [CSS Fuente Cifras] & ";font-size:" & fs & ";color:#17231C'>" & FORMAT ( c * 100, "0" ) & " %</span><span style='color:#8A9A90'> · " & [@n] + 0 & " de " & [@b] & "</span>" )
+                    & "</span></div>",
+            "",
+            IF ( ISBLANK ( [@a] ), -1, COALESCE ( [@c], 0 ) ), DESC, [@b], DESC, Dim_Oferta[grupo_artistico], ASC
+        )
+    VAR nota =
+        IF ( nOc > 0, "<div style='font-size:10.5px;color:#8A9A90;margin-top:3px'>" & nOc & IF ( nOc = 1, " grupo con menos de 5 personas en " & ant & " no se muestra", " grupos con menos de 5 personas en " & ant & " no se muestran" ) & "</div>" )
+    VAR ley =
+        "<span style='" & [CSS Leyenda] & "'><svg width='12' height='12' viewBox='0 0 12 12'><line x1='6' y1='0' x2='6' y2='12' stroke='#17231C' stroke-width='1.5' stroke-dasharray='2 2' opacity='.55'/></svg>promedio " & FORMAT ( prom * 100, "0" ) & " %</span>"
+    VAR msg = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>La continuidad se mide desde el 2.º semestre con datos</div>"
+    RETURN
+        SWITCH (
+            TRUE (),
+            NOT uno, [HTML Elige Semestre],
+            ISBLANK ( pAnt ), msg,
+            nG = 0, "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Ningún grupo tenía 5 o más personas en " & ant & "</div>",
+            "<div style='" & [CSS Tarjeta] & "'>"
+                & "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>Continuidad por grupo</span>" & IF ( NOT ISBLANK ( prom ), ley ) & "</div>"
+                & "<div style='max-height:" & alto & "px;overflow-y:auto'>" & filas & "</div>" & nota & "</div>"
+        )

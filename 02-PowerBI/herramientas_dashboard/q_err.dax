@@ -1,0 +1,1 @@
+﻿EVALUATE SELECTCOLUMNS ( FILTER ( INFO.MEASURES (), [State] <> 1 ), "n", [Name], "err", [ErrorMessage] )

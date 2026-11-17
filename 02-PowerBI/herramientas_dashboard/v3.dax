@@ -1,0 +1,357 @@
+MEASURE Fact_Inscripciones[CSS Fila KPI] = "display:flex;gap:12px;height:100%;width:100%;box-sizing:border-box;padding:0 0 5px 0;font-family:Segoe UI,sans-serif;color:#17231C"
+MEASURE Fact_Inscripciones[CSS Tarjeta KPI] = "flex:1 1 0;min-width:0;background:#FFFFFF;border:1px solid #E1E8E4;border-radius:12px;box-shadow:0 2px 5px rgba(14,77,44,.07);padding:10px 16px 9px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden"
+MEASURE Fact_Inscripciones[CSS Título KPI] = "font-size:12.5px;font-weight:600;color:#56665D;line-height:1.2;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis"
+MEASURE Fact_Inscripciones[CSS Valor KPI] = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:40px;font-weight:600;color:#0E4D2C;line-height:.95;white-space:nowrap"
+MEASURE Fact_Inscripciones[CSS Base KPI] = "font-size:11px;color:#8A9A90;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+MEASURE Fact_Inscripciones[CSS Tarjeta] = "height:100%;box-sizing:border-box;padding:12px 16px;font-family:Segoe UI,sans-serif;color:#17231C;overflow:hidden"
+MEASURE Fact_Inscripciones[CSS Título Tarjeta] = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:15px;font-weight:600;color:#17231C;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+MEASURE Fact_Inscripciones[CSS Subtítulo Tarjeta] = "font-size:11.5px;color:#8A9A90;line-height:1.3;margin:2px 0 8px 0"
+MEASURE Fact_Inscripciones[CSS Píldora] = "display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap;line-height:1.35;flex:none"
+MEASURE Fact_Inscripciones[CSS Píldora Verde] = [CSS Píldora] & ";background:#E5F2EA;color:#1E7B45"
+MEASURE Fact_Inscripciones[CSS Píldora Roja] = [CSS Píldora] & ";background:#FBE7E4;color:#C0392B"
+MEASURE Fact_Inscripciones[CSS Píldora Neutra] = [CSS Píldora] & ";background:#EEF2EF;color:#4A5A51"
+MEASURE Fact_Inscripciones[CSS Píldora Gris] = [CSS Píldora] & ";background:#F1F3F2;color:#8A9A90;font-weight:400"
+MEASURE Fact_Inscripciones[CSS Fuente Cifras] = "font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600"
+MEASURE Fact_Inscripciones[CSS Chip] = "display:inline-block;font-size:11px;color:#56665D;background:#F3F9F5;border:1px solid #E1E8E4;border-radius:999px;padding:1px 9px;white-space:nowrap;line-height:1.45;flex:none"
+MEASURE Fact_Inscripciones[CSS Etiqueta DAX] = "display:inline-block;font-family:Consolas,monospace;font-size:10px;color:#1E7B45;background:#E5F2EA;border-radius:4px;padding:1px 5px;white-space:nowrap;line-height:1.4"
+MEASURE Fact_Inscripciones[CSS Cabecera Tarjeta] = "display:flex;align-items:center;gap:12px;margin-bottom:8px;min-height:22px"
+MEASURE Fact_Inscripciones[CSS Leyenda] = "display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#56665D;white-space:nowrap;flex:none"
+MEASURE Fact_Inscripciones[CSS Muestra] = "display:inline-block;width:10px;height:10px;border-radius:3px;flex:none"
+MEASURE Fact_Inscripciones[CSS Caja Ícono] = "width:26px;height:26px;border-radius:8px;background:#E5F2EA;display:inline-flex;align-items:center;justify-content:center;flex:none"
+MEASURE Fact_Inscripciones[SVG Ícono Personas] = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><circle cx='8' cy='5.5' r='2.8'/><path d='M2.8 14c.7-2.7 2.8-4.1 5.2-4.1s4.5 1.4 5.2 4.1'/></svg>"
+MEASURE Fact_Inscripciones[SVG Ícono Inscripciones] = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><rect x='3' y='2.5' width='10' height='11.5' rx='2'/><path d='M6 6.5h4M6 9.5h4'/></svg>"
+MEASURE Fact_Inscripciones[SVG Ícono Calendario] = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round'><rect x='2.5' y='3.5' width='11' height='10' rx='2'/><path d='M2.5 7h11M5.5 2v3M10.5 2v3'/></svg>"
+MEASURE Fact_Inscripciones[SVG Ícono Continuidad] = "<svg width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='#1E7B45' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7.5a5 5 0 0 1 8.6-3.2L13 5.7'/><path d='M13 2.5v3.2H9.8'/><path d='M13 8.5a5 5 0 0 1-8.6 3.2L3 10.3'/><path d='M3 13.5v-3.2h3.2'/></svg>"
+
+MEASURE Fact_Inscripciones[Inscripciones Mismo Semestre Año Anterior] = CALCULATE ( [Total Inscripciones], SAMEPERIODLASTYEAR ( Dim_Calendario[fecha] ) )
+MEASURE Fact_Inscripciones[% Var Inscripciones Interanual] =
+    VAR a = [Total Inscripciones]
+    VAR b = [Inscripciones Mismo Semestre Año Anterior]
+    RETURN IF ( NOT ISBLANK ( a ) && NOT ISBLANK ( b ), DIVIDE ( a - b, b ) )
+MEASURE Fact_Inscripciones[Inscripciones Acumuladas Año (serie)] =
+    CALCULATE (
+        [Inscripciones Acumuladas Año],
+        REMOVEFILTERS ( Dim_Calendario ),
+        TREATAS ( VALUES ( Eje_Periodo[periodo_nombre] ), Dim_Calendario[periodo_nombre] )
+    )
+
+MEASURE Fact_Inscripciones[HTML Encabezado Resumen] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR per = [Periodo Seleccionado]
+    VAR ant = [Periodo Anterior]
+    VAR P = [Personas Distintas]
+    VAR A = [Personas Semestre Anterior]
+    VAR I = [Total Inscripciones]
+    VAR d = P - A
+    VAR b = "<b style='color:#17231C;font-weight:600'>"
+    VAR l2 =
+        SWITCH (
+            TRUE (),
+            ISBLANK ( P ) && NOT ISBLANK ( A ), b & "Sin registros</b> en " & per & " · " & FORMAT ( A, "#,0" ) & " personas en " & ant,
+            ISBLANK ( P ), "Sin registros para esta selección",
+            NOT uno, b & FORMAT ( P, "#,0" ) & " personas distintas</b> en todos los semestres · " & FORMAT ( I, "#,0" ) & " inscripciones",
+            ISBLANK ( A ), b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · primer semestre con datos",
+            d < 0, b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · <b style='color:#C0392B;font-weight:600'>" & FORMAT ( -d, "#,0" ) & " menos</b> que en " & ant,
+            d > 0, b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · <b style='color:#1E7B45;font-weight:600'>" & FORMAT ( d, "#,0" ) & " más</b> que en " & ant,
+            b & FORMAT ( P, "#,0" ) & " personas</b> en " & per & " · igual que en " & ant
+        )
+    RETURN
+        "<div style='height:100%;box-sizing:border-box;padding-top:2px;font-family:Segoe UI,sans-serif;overflow:hidden'>"
+            & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-weight:600;font-size:27px;color:#0E4D2C;line-height:1.15;white-space:nowrap'>Resumen</div>"
+            & "<div style='font-size:13.5px;color:#56665D;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & l2 & "</div></div>"
+
+MEASURE Fact_Inscripciones[HTML Fecha Corte] =
+    VAR per =
+        CALCULATETABLE (
+            SUMMARIZE ( Fact_Inscripciones, Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_orden] ),
+            REMOVEFILTERS ()
+        )
+    VAR ini = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], ASC ), Dim_Calendario[periodo_nombre] )
+    VAR fin = MINX ( TOPN ( 1, per, Dim_Calendario[periodo_orden], DESC ), Dim_Calendario[periodo_nombre] )
+    RETURN
+        "<div style='height:100%;box-sizing:border-box;background:#0E4D2C;border-radius:10px;color:#FFFFFF;font-family:Segoe UI,sans-serif;display:flex;flex-direction:column;justify-content:center;padding:0 14px'>"
+            & "<div style='font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:#CFE6D7;line-height:1.3'>Datos disponibles</div>"
+            & "<div style='font-family:Bahnschrift,DIN,Segoe UI,sans-serif;font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap'>" & IF ( ini = fin, ini, ini & " → " & fin ) & "</div></div>"
+
+MEASURE Fact_Inscripciones[HTML KPI Resumen] =
+    VAR hay = NOT ISBLANK ( [Total Inscripciones] ) || NOT ISBLANK ( [Inscripciones Semestre Anterior] )
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR per = [Periodo Seleccionado]
+    VAR ant = [Periodo Anterior]
+    VAR lA = RIGHT ( ant, 4 )
+    VAR lP = RIGHT ( per, 4 )
+    VAR sT = [CSS Tarjeta KPI]
+    VAR sTi = [CSS Título KPI]
+    VAR sV = [CSS Valor KPI]
+    VAR sB = [CSS Base KPI]
+    VAR sH = "display:flex;align-items:center;gap:8px"
+    VAR sM = "display:flex;align-items:flex-end;justify-content:space-between;gap:8px"
+    VAR caja = "<span style='" & [CSS Caja Ícono] & "'>"
+    VAR pV = [CSS Píldora Verde]
+    VAR pR = [CSS Píldora Roja]
+    VAR pN = [CSS Píldora Neutra]
+    VAR pG = [CSS Píldora Gris]
+    VAR gris = "<span style='" & pG & "'>" & IF ( uno, "sin previo", "total" ) & "</span>"
+    VAR sinDatos = "<span style='" & pG & "'>sin datos</span>"
+    VAR txt = "font-size='8.5' text-anchor='middle' font-family='Segoe UI'"
+    -- 1 · Personas
+    VAR p = [Personas Distintas]
+    VAR pAnt = [Personas Semestre Anterior]
+    VAR dP = [% Var Personas vs Semestre Anterior]
+    VAR pill1 =
+        IF ( ISBLANK ( dP ), IF ( uno && ISBLANK ( p ) && NOT ISBLANK ( pAnt ), sinDatos, gris ),
+            "<span style='" & IF ( dP > 0, pV, IF ( dP < 0, pR, pN ) ) & "'>" & IF ( dP > 0, "▲ ", IF ( dP < 0, "▼ ", "= " ) ) & FORMAT ( ABS ( dP ), "0.0 %" ) & "</span>" )
+    VAR m1 = MAX ( p, pAnt )
+    VAR h1a = INT ( 28 * DIVIDE ( pAnt, m1 ) + 0.5 )
+    VAR h1b = INT ( 28 * DIVIDE ( p, m1 ) + 0.5 )
+    VAR mini1 =
+        IF ( NOT uno, "",
+            IF ( ISBLANK ( pAnt ),
+                "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'><rect x='22' y='" & 30 - h1b & "' width='16' height='" & h1b & "' rx='3' fill='#1E7B45'/><text x='30' y='39' " & txt & " fill='#56665D' font-weight='600'>" & lP & "</text></svg>",
+                "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'><rect x='10' y='" & 30 - h1a & "' width='16' height='" & h1a & "' rx='3' fill='#C5D0CA'/><rect x='34' y='" & 30 - h1b & "' width='16' height='" & h1b & "' rx='3' fill='#1E7B45'/><text x='18' y='39' " & txt & " fill='#8A9A90'>" & lA & "</text><text x='42' y='39' " & txt & " fill='#56665D' font-weight='600'>" & lP & "</text></svg>" ) )
+    VAR f1 = IF ( ISBLANK ( pAnt ), IF ( uno, "personas distintas en " & per, "personas distintas" ), FORMAT ( pAnt, "#,0" ) & " en " & ant )
+    VAR c1 =
+        "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Personas] & "</span><span style='" & sTi & "'>Personas</span>" & pill1 & "</div>"
+            & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( p, 0 ), "#,0" ) & "</span>" & mini1 & "</div>"
+            & "<div style='" & sB & "'>" & f1 & "</div></div>"
+    -- 2 · Inscripciones
+    VAR i = [Total Inscripciones]
+    VAR iAnt = [Inscripciones Semestre Anterior]
+    VAR dI = [% Var Inscripciones vs Semestre Anterior]
+    VAR pill2 =
+        IF ( ISBLANK ( dI ), IF ( uno && ISBLANK ( i ) && NOT ISBLANK ( iAnt ), sinDatos, gris ),
+            "<span style='" & IF ( dI > 0, pV, IF ( dI < 0, pR, pN ) ) & "'>" & IF ( dI > 0, "▲ ", IF ( dI < 0, "▼ ", "= " ) ) & FORMAT ( ABS ( dI ), "0.0 %" ) & "</span>" )
+    VAR m2 = MAX ( i, iAnt )
+    VAR h2a = INT ( 28 * DIVIDE ( iAnt, m2 ) + 0.5 )
+    VAR h2b = INT ( 28 * DIVIDE ( i, m2 ) + 0.5 )
+    VAR mini2 =
+        IF ( NOT uno, "",
+            IF ( ISBLANK ( iAnt ),
+                "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'><rect x='22' y='" & 30 - h2b & "' width='16' height='" & h2b & "' rx='3' fill='#1E7B45'/><text x='30' y='39' " & txt & " fill='#56665D' font-weight='600'>" & lP & "</text></svg>",
+                "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'><rect x='10' y='" & 30 - h2a & "' width='16' height='" & h2a & "' rx='3' fill='#C5D0CA'/><rect x='34' y='" & 30 - h2b & "' width='16' height='" & h2b & "' rx='3' fill='#1E7B45'/><text x='18' y='39' " & txt & " fill='#8A9A90'>" & lA & "</text><text x='42' y='39' " & txt & " fill='#56665D' font-weight='600'>" & lP & "</text></svg>" ) )
+    VAR ipp = FORMAT ( [Inscripciones por Persona], "0.00" )
+    VAR tPP = IF ( ISBLANK ( i ), "", ipp & " por persona" )
+    VAR f2 = IF ( ISBLANK ( iAnt ), tPP, FORMAT ( iAnt, "#,0" ) & " en " & ant & IF ( tPP <> "", " · " & tPP ) )
+    VAR c2 =
+        "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Inscripciones] & "</span><span style='" & sTi & "'>Inscripciones</span>" & pill2 & "</div>"
+            & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( i, 0 ), "#,0" ) & "</span>" & mini2 & "</div>"
+            & "<div style='" & sB & "'>" & f2 & "</div></div>"
+    -- 3 · Acumulado del año (DATESYTD / TOTALYTD)
+    VAR yr = YEAR ( MAX ( Dim_Calendario[fecha] ) )
+    VAR yP = [Personas Acumuladas Año]
+    VAR yI = [Inscripciones Acumuladas Año]
+    VAR yAnt = IF ( uno && NOT ISBLANK ( ant ), CALCULATE ( [Personas Acumuladas Año], DATEADD ( Dim_Calendario[fecha], -6, MONTH ) ) )
+    VAR m3 = MAX ( yP, yAnt )
+    VAR h3a = INT ( 28 * DIVIDE ( yAnt, m3 ) + 0.5 )
+    VAR h3b = INT ( 28 * DIVIDE ( yP, m3 ) + 0.5 )
+    VAR mini3 =
+        IF ( NOT uno || ISBLANK ( yP ), "",
+            IF ( ISBLANK ( yAnt ),
+                "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'><rect x='22' y='" & 30 - h3b & "' width='16' height='" & h3b & "' rx='3' fill='#1E7B45'/><text x='30' y='39' " & txt & " fill='#56665D' font-weight='600'>" & lP & "</text></svg>",
+                "<svg width='60' height='40' viewBox='0 0 60 40' style='flex:none'><rect x='10' y='" & 30 - h3a & "' width='16' height='" & h3a & "' rx='3' fill='#A8D5BA'/><rect x='34' y='" & 30 - h3b & "' width='16' height='" & h3b & "' rx='3' fill='#1E7B45'/><text x='18' y='39' " & txt & " fill='#8A9A90'>" & lA & "</text><text x='42' y='39' " & txt & " fill='#56665D' font-weight='600'>" & lP & "</text></svg>" ) )
+    VAR c3 =
+        "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Calendario] & "</span><span style='" & sTi & "'>Acumulado " & yr & "</span><span style='" & [CSS Etiqueta DAX] & "'>DATESYTD</span></div>"
+            & "<div style='" & sM & "'><span style='" & sV & "'>" & FORMAT ( COALESCE ( yP, 0 ), "#,0" ) & "</span>" & mini3 & "</div>"
+            & "<div style='" & sB & "'>personas distintas · " & FORMAT ( COALESCE ( yI, 0 ), "#,0" ) & " inscripciones</div></div>"
+    -- 4 · Continuidad
+    VAR ct = [% Continuidad]
+    VAR cC = [Personas que Continúan]
+    VAR dash = INT ( 107 * COALESCE ( ct, 0 ) + 0.5 )
+    VAR ring =
+        "<svg width='44' height='44' viewBox='0 0 44 44' style='flex:none'><circle cx='22' cy='22' r='17' fill='none' stroke='#E5F2EA' stroke-width='7'/>"
+            & IF ( ISBLANK ( ct ), "", "<circle cx='22' cy='22' r='17' fill='none' stroke='#1E7B45' stroke-width='7' stroke-linecap='round' stroke-dasharray='" & dash & " 107' transform='rotate(-90 22 22)'/>" )
+            & "</svg>"
+    VAR sinActual = uno && ISBLANK ( p ) && NOT ISBLANK ( pAnt )
+    VAR pill4 = IF ( ISBLANK ( ct ), IF ( sinActual, sinDatos, gris ), "<span style='" & pN & "'>" & FORMAT ( cC, "#,0" ) & " de " & FORMAT ( pAnt, "#,0" ) & "</span>" )
+    VAR v4 = IF ( ISBLANK ( ct ), "<span style='color:#B7C4BC'>—</span>", FORMAT ( ct * 100, "0.0" ) & "<span style='font-size:24px'> %</span>" )
+    VAR f4 = IF ( ISBLANK ( ct ), IF ( sinActual, "sin registros en " & per, IF ( uno, "se mide desde el 2.º semestre", "elige un semestre" ) ), "volvieron de " & ant )
+    VAR c4 =
+        "<div style='" & sT & "'><div style='" & sH & "'>" & caja & [SVG Ícono Continuidad] & "</span><span style='" & sTi & "'>Continuidad</span>" & pill4 & "</div>"
+            & "<div style='" & sM & "'><span style='" & sV & "'>" & v4 & "</span>" & ring & "</div>"
+            & "<div style='" & sB & "'>" & f4 & "</div></div>"
+    RETURN
+        IF ( NOT hay, [HTML Sin Registros], "<div style='" & [CSS Fila KPI] & "'>" & c1 & c2 & c3 & c4 & "</div>" )
+
+MEASURE Fact_Inscripciones[HTML Tiempo Resumen] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR sel = IF ( uno, VALUES ( Dim_Calendario[periodo_nombre] ) )
+    VAR per = [Periodo Seleccionado]
+    VAR T0 =
+        ADDCOLUMNS (
+            ALL ( Eje_Periodo[periodo_nombre], Eje_Periodo[periodo_orden] ),
+            "@i", [Inscripciones (serie)],
+            "@y", [Inscripciones Acumuladas Año (serie)]
+        )
+    VAR T = ADDCOLUMNS ( T0, "@k", RANKX ( T0, Eje_Periodo[periodo_orden], , ASC, DENSE ) )
+    VAR n = COUNTROWS ( T )
+    VAR mx = MAXX ( T, MAX ( [@i], [@y] ) ) * 1.12
+    VAR ultimo = MAXX ( FILTER ( T, NOT ISBLANK ( [@i] ) ), [@k] )
+    VAR kSel = IF ( uno, MAXX ( FILTER ( T, Eje_Periodo[periodo_nombre] = sel ), [@k] ), ultimo )
+    VAR slot = 284 / n
+    VAR cw = INT ( MIN ( 46, slot * 0.55 ) )
+    VAR base = 138
+    VAR corto = n > 5
+    VAR cols =
+        CONCATENATEX (
+            FILTER ( T, NOT ISBLANK ( [@i] ) ),
+            VAR k = [@k]
+            VAR cx = INT ( 8 + slot * ( k - 0.5 ) )
+            VAR h = MAX ( 2, INT ( 100 * [@i] / mx + 0.5 ) )
+            VAR esSel = k = kSel
+            VAR dentro = h >= 22
+            RETURN
+                "<rect x='" & cx - INT ( cw / 2 ) & "' y='" & base - h & "' width='" & cw & "' height='" & h & "' rx='4' fill='" & IF ( esSel, "#1E7B45", "#A8D5BA" ) & "'/>"
+                    & "<text x='" & cx & "' y='" & IF ( dentro, base - h + 17, base - h - 5 ) & "' font-size='12' font-weight='700' text-anchor='middle' font-family='Bahnschrift,Segoe UI' fill='" & IF ( dentro && esSel, "#FFFFFF", "#0E4D2C" ) & "'>" & FORMAT ( [@i], "#,0" ) & "</text>",
+            "", [@k], ASC
+        )
+    VAR ejes =
+        CONCATENATEX (
+            T,
+            VAR k = [@k]
+            VAR cx = INT ( 8 + slot * ( k - 0.5 ) )
+            RETURN
+                "<text x='" & cx & "' y='157' font-size='11' text-anchor='middle' font-family='Segoe UI' fill='" & IF ( k = kSel, "#17231C' font-weight='600", "#8A9A90" ) & "'>" & IF ( corto, RIGHT ( Eje_Periodo[periodo_nombre], 4 ), Eje_Periodo[periodo_nombre] ) & "</text>",
+            "", [@k], ASC
+        )
+    VAR lineas =
+        CONCATENATEX (
+            FILTER ( T, NOT ISBLANK ( [@y] ) && [@k] > 1 ),
+            VAR k = [@k]
+            VAR nom = Eje_Periodo[periodo_nombre]
+            VAR prev = FILTER ( T, [@k] = k - 1 )
+            VAR yPrev = MAXX ( prev, [@y] )
+            VAR nPrev = CONCATENATEX ( prev, Eje_Periodo[periodo_nombre] )
+            VAR x1 = INT ( 8 + slot * ( k - 1.5 ) )
+            VAR x2 = INT ( 8 + slot * ( k - 0.5 ) )
+            RETURN
+                IF (
+                    NOT ISBLANK ( yPrev ) && LEFT ( nPrev, 4 ) = LEFT ( nom, 4 ),
+                    "<line x1='" & x1 & "' y1='" & base - INT ( 100 * yPrev / mx + 0.5 ) & "' x2='" & x2 & "' y2='" & base - INT ( 100 * [@y] / mx + 0.5 ) & "' stroke='#C98A1B' stroke-width='2' stroke-linecap='round'/>"
+                ),
+            ""
+        )
+    VAR puntos =
+        CONCATENATEX (
+            FILTER ( T, NOT ISBLANK ( [@y] ) ),
+            VAR k = [@k]
+            VAR cx = INT ( 8 + slot * ( k - 0.5 ) )
+            VAR cy = base - INT ( 100 * [@y] / mx + 0.5 )
+            RETURN
+                "<circle cx='" & cx & "' cy='" & cy & "' r='4.5' fill='#C98A1B' stroke='#FFFFFF' stroke-width='2'/>"
+                    & IF ( k = kSel && [@y] <> [@i], "<text x='" & cx & "' y='" & cy - 11 & "' font-size='12.5' font-weight='700' text-anchor='middle' font-family='Bahnschrift,Segoe UI' fill='#8A5A0B'>" & FORMAT ( [@y], "#,0" ) & "</text>" ),
+            "", [@k], ASC
+        )
+    VAR svg =
+        "<svg width='300' height='166' viewBox='0 0 300 166' style='flex:none'><line x1='4' y1='" & base & "' x2='296' y2='" & base & "' stroke='#E1E8E4'/>"
+            & cols & lineas & puntos & ejes & "</svg>"
+    -- Indicadores de inteligencia de tiempo
+    VAR fmtPct = "+0.0 %;-0.0 %;0.0 %"
+    VAR v1 = [% Var Inscripciones vs Semestre Anterior]
+    VAR v2 = [Inscripciones Acumuladas Año]
+    VAR v3 = [% Var Inscripciones Interanual]
+    VAR yr = YEAR ( MAX ( Dim_Calendario[fecha] ) )
+    VAR ly = IF ( uno, ( VALUE ( LEFT ( per, 4 ) ) - 1 ) & RIGHT ( per, 2 ), "año anterior" )
+    VAR col1 = IF ( ISBLANK ( v1 ), "#8A9A90", IF ( v1 < 0, "#C0392B", IF ( v1 > 0, "#1E7B45", "#56665D" ) ) )
+    VAR col3 = IF ( ISBLANK ( v3 ), "#8A9A90", IF ( v3 < 0, "#C0392B", IF ( v3 > 0, "#1E7B45", "#56665D" ) ) )
+    VAR fila = "display:flex;justify-content:space-between;align-items:baseline;gap:6px"
+    VAR lab = "font-size:12px;color:#56665D;white-space:nowrap"
+    VAR num = [CSS Fuente Cifras] & ";font-size:19px;white-space:nowrap"
+    VAR tag = "<span style='" & [CSS Etiqueta DAX] & "'>"
+    VAR tagG = "<span style='" & [CSS Etiqueta DAX] & ";color:#8A9A90;background:#F1F3F2'>"
+    VAR b1 =
+        "<div style='border-left:3px solid " & col1 & ";padding-left:10px'><div style='" & fila & "'><span style='" & lab & "'>vs semestre anterior</span><span style='" & num & ";color:" & col1 & "'>"
+            & IF ( ISBLANK ( v1 ), "—", SUBSTITUTE ( FORMAT ( v1, fmtPct ), "-", "−" ) ) & "</span></div>" & tag & "DATEADD −6 meses</span></div>"
+    VAR b2 =
+        "<div style='border-left:3px solid #C98A1B;padding-left:10px'><div style='" & fila & "'><span style='" & lab & "'>Acumulado " & yr & "</span><span style='" & num & ";color:#17231C'>"
+            & FORMAT ( COALESCE ( v2, 0 ), "#,0" ) & "</span></div>" & tag & "TOTALYTD</span></div>"
+    VAR b3 =
+        "<div style='border-left:3px " & IF ( ISBLANK ( v3 ), "dashed #C5D0CA", "solid " & col3 ) & ";padding-left:10px'><div style='" & fila & "'><span style='" & lab & "'>vs " & ly & "</span><span style='" & num & ";color:" & col3 & "'>"
+            & IF ( ISBLANK ( v3 ), "—", SUBSTITUTE ( FORMAT ( v3, fmtPct ), "-", "−" ) ) & "</span></div>" & IF ( ISBLANK ( v3 ), tagG, tag ) & "SAMEPERIODLASTYEAR</span></div>"
+    VAR cab =
+        "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>Inscripciones en el tiempo</span>"
+            & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#1E7B45'></span>Semestre</span>"
+            & "<span style='" & [CSS Leyenda] & "'><span style='display:inline-block;width:14px;height:2px;background:#C98A1B'></span>Acumulado del año</span></div>"
+    RETURN
+        IF (
+            ISBLANK ( mx ),
+            [HTML Sin Registros],
+            "<div style='" & [CSS Tarjeta] & "'>" & cab
+                & "<div style='display:flex;gap:14px;align-items:flex-start'>" & svg
+                & "<div style='flex:1;min-width:0;display:flex;flex-direction:column;gap:12px;padding-top:4px'>" & b1 & b2 & b3 & "</div></div></div>"
+        )
+
+MEASURE Fact_Inscripciones[HTML Procedencia Resumen] =
+    VAR n = [Total Inscripciones]
+    VAR T =
+        FILTER (
+            ADDCOLUMNS ( ALL ( Dim_Ubicacion[procedencia_grupo], Dim_Ubicacion[procedencia_orden] ), "@v", [Total Inscripciones] ),
+            [@v] > 0
+        )
+    VAR flo = SUMX ( FILTER ( T, Dim_Ubicacion[procedencia_orden] = 1 ), [@v] )
+    VAR barra =
+        CONCATENATEX (
+            T,
+            "<div style='flex:" & [@v] & " 1 0;min-width:3px;background:" & SWITCH ( Dim_Ubicacion[procedencia_orden], 1, "#0E4D2C", 2, "#4FA374", 3, "#A8D5BA", "#C5D0CA" ) & "'></div>",
+            "", Dim_Ubicacion[procedencia_orden], ASC
+        )
+    VAR filas =
+        CONCATENATEX (
+            T,
+            "<div style='display:flex;align-items:center;gap:8px;height:23px;border-top:1px solid #EEF2EF;font-size:12px;color:#56665D'>"
+                & "<span style='" & [CSS Muestra] & ";background:" & SWITCH ( Dim_Ubicacion[procedencia_orden], 1, "#0E4D2C", 2, "#4FA374", 3, "#A8D5BA", "#C5D0CA" ) & "'></span>"
+                & "<span style='flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>" & Dim_Ubicacion[procedencia_grupo] & "</span>"
+                & "<span style='" & [CSS Fuente Cifras] & ";font-size:13px;color:#17231C'>" & FORMAT ( [@v], "#,0" ) & "</span>"
+                & "<span style='width:40px;text-align:right'>" & FORMAT ( DIVIDE ( [@v], n ), "0 %" ) & "</span></div>",
+            "", Dim_Ubicacion[procedencia_orden], ASC
+        )
+    RETURN
+        IF (
+            ISBLANK ( n ),
+            [HTML Sin Registros],
+            "<div style='" & [CSS Tarjeta] & "'>"
+                & "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>¿De dónde vienen?</span><span style='" & [CSS Chip] & "'>n = " & FORMAT ( n, "#,0" ) & "</span></div>"
+                & "<div style='display:flex;align-items:baseline;gap:8px'><span style='" & [CSS Fuente Cifras] & ";font-size:34px;color:#0E4D2C;line-height:1'>" & FORMAT ( DIVIDE ( flo, n ), "0 %" ) & "</span><span style='font-size:12.5px;color:#56665D'>de Florencia</span></div>"
+                & "<div style='display:flex;gap:2px;height:14px;margin:10px 0 8px 0;border-radius:4px;overflow:hidden'>" & barra & "</div>"
+                & filas & "</div>"
+        )
+
+MEASURE Fact_Inscripciones[HTML Flujo Personas] =
+    VAR uno = HASONEVALUE ( Dim_Calendario[periodo_nombre] )
+    VAR per = [Periodo Seleccionado]
+    VAR ant = [Periodo Anterior]
+    VAR A = [Personas Semestre Anterior]
+    VAR P = [Personas Distintas]
+    VAR C = COALESCE ( [Personas que Continúan], 0 )
+    VAR X = IF ( ISBLANK ( P ), COALESCE ( A, 0 ), COALESCE ( [Personas que No Continúan], 0 ) )
+    VAR N = COALESCE ( [Personas Nuevas], 0 )
+    VAR mx = MAX ( A, P )
+    VAR wC = INT ( DIVIDE ( C, mx ) * 100 + 0.5 )
+    VAR wX = INT ( DIVIDE ( X, mx ) * 100 + 0.5 )
+    VAR wN = INT ( DIVIDE ( N, mx ) * 100 + 0.5 )
+    VAR seg = "flex:none;height:100%;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;" & [CSS Fuente Cifras] & ";font-size:12.5px"
+    VAR sC = "<div style='" & seg & ";width:calc(" & wC & "% - 1px);background:#1E7B45;color:#FFFFFF'>" & IF ( wC >= 7, C ) & "</div>"
+    VAR sX = "<div style='" & seg & ";width:calc(" & wX & "% - 1px);background:#C5D0CA;color:#4A5A51'>" & IF ( wX >= 7, X ) & "</div>"
+    VAR sN = "<div style='" & seg & ";width:calc(" & wN & "% - 1px);background:#C98A1B;color:#FFFFFF'>" & IF ( wN >= 7, N ) & "</div>"
+    VAR fila = "display:flex;align-items:center;gap:10px;height:32px"
+    VAR lab = "width:54px;flex:none;font-size:11px;line-height:1.25;color:#8A9A90"
+    VAR barra = "flex:1;min-width:0;display:flex;gap:2px;height:30px"
+    VAR r1 = "<div style='" & fila & "'><div style='" & lab & "'>" & ant & "<br><b style='" & [CSS Fuente Cifras] & ";font-size:13px;color:#56665D'>" & FORMAT ( A, "#,0" ) & "</b></div><div style='" & barra & "'>" & sC & sX & "</div></div>"
+    VAR guia = "<div style='display:flex;gap:10px;height:12px'><span style='width:54px;flex:none'></span><div style='flex:1;min-width:0'>" & IF ( wC > 0, "<div style='width:calc(" & wC & "% - 1px);height:100%;border-right:1.5px dashed #1E7B45'></div>" ) & "</div></div>"
+    VAR r2 = "<div style='" & fila & "'><div style='" & lab & ";color:#17231C;font-weight:600'>" & per & "<br><b style='" & [CSS Fuente Cifras] & ";font-size:13px;color:#17231C'>" & FORMAT ( P, "#,0" ) & "</b></div><div style='" & barra & "'>" & sC & sN & "</div></div>"
+    VAR ley =
+        "<div style='display:flex;gap:14px;margin:2px 0 10px 0'>"
+            & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#1E7B45'></span>Volvieron</span>"
+            & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#C5D0CA'></span>No volvieron</span>"
+            & "<span style='" & [CSS Leyenda] & "'><span style='" & [CSS Muestra] & ";background:#C98A1B'></span>Nuevas</span></div>"
+    VAR cab = "<div style='" & [CSS Cabecera Tarjeta] & "'><span style='" & [CSS Título Tarjeta] & ";flex:1'>¿Quiénes volvieron?</span><span style='" & [CSS Chip] & "'>personas</span></div>"
+    VAR msg = "<div style='" & [CSS Tarjeta] & "'>" & cab & "<div style='height:70%;display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Sin semestre previo: se mide desde el segundo semestre con datos</div></div>"
+    RETURN
+        SWITCH (
+            TRUE (),
+            ISBLANK ( P ) && ISBLANK ( A ), [HTML Sin Registros],
+            NOT uno, [HTML Elige Semestre],
+            ISBLANK ( A ), msg,
+            "<div style='" & [CSS Tarjeta] & "'>" & cab & ley & r1 & guia & r2 & "</div>"
+        )
+
+MEASURE Fact_Inscripciones[HTML Elige Semestre] = "<div style='" & [CSS Tarjeta] & ";display:flex;align-items:center;justify-content:center;text-align:center;color:#8A9A90;font-size:13px'>Elige un semestre para comparar</div>"

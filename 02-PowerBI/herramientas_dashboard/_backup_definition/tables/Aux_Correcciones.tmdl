@@ -1,0 +1,37 @@
+/// Catálogo de las correcciones del ETL (banderas de Fact_Inscripciones) para el gráfico de la página Calidad y método.
+table Aux_Correcciones
+	lineageTag: 304ff344-cf99-4418-a1c4-2d6086e9b557
+
+	column orden
+		lineageTag: bb1a6d99-26bf-4718-ac98-986eccb0c354
+		isNameInferred
+		sourceColumn: [orden]
+
+	column correccion
+		lineageTag: ef85f126-e0f1-4559-bda5-a3734669a3ed
+		isNameInferred
+		sourceColumn: [correccion]
+
+	column bandera
+		lineageTag: 35c46f3f-de73-433a-a636-6730510224d1
+		isNameInferred
+		sourceColumn: [bandera]
+
+	partition Aux_Correcciones = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "orden", INTEGER,
+				    "correccion", STRING,
+				    "bandera", STRING,
+				    {
+				        { 1, "Peso y estatura corregidos", "peso_estatura_corregido" },
+				        { 2, "Bloque de columnas desplazado", "bloque_desplazado" },
+				        { 3, "Escala del promedio corregida", "promedio_escala_corregida" },
+				        { 4, "Fecha de nacimiento inválida", "fecha_invalida" },
+				        { 5, "Edad inválida", "edad_invalida" },
+				        { 6, "Documento faltante", "documento_faltante" },
+				        { 7, "Nombre partido en dos celdas", "nombre_partido" }
+				    }
+				)
+

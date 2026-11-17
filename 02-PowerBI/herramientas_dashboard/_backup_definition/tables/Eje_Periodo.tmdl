@@ -1,0 +1,23 @@
+/// Eje desconectado para las series históricas: un periodo por fila, solo los que tienen inscripciones. Las medidas "(serie)" lo usan para que el segmentador de semestre no recorte la evolución. Crece solo cuando entran nuevos semestres.
+table Eje_Periodo
+	lineageTag: c36d961c-58ce-4144-9b31-0c57e25eedad
+
+	column periodo_nombre
+		lineageTag: c448c58e-e7fa-403f-9638-9c0dde5a38e5
+		isNameInferred
+		sourceColumn: [periodo_nombre]
+
+	column periodo_orden
+		lineageTag: 425002dc-5c41-4d2a-94c8-cd1c98b31908
+		isNameInferred
+		sourceColumn: [periodo_orden]
+
+	partition Eje_Periodo = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS (
+				    SUMMARIZE ( Fact_Inscripciones, Dim_Calendario[periodo_nombre], Dim_Calendario[periodo_orden] ),
+				    "periodo_nombre", Dim_Calendario[periodo_nombre],
+				    "periodo_orden", Dim_Calendario[periodo_orden]
+				)
+
