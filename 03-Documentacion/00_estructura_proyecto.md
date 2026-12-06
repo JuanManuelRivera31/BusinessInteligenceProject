@@ -399,7 +399,7 @@ Los catálogos se editan a mano. Si aparece un valor nuevo, se agrega una fila. 
 **Para qué sirve:**
 
 - Explicar qué se hizo y por qué.
-- Facilitar la sustentación.
+- Servir de base al libro del proyecto (`Libro (1) - portada y tablas ICONTEC.pdf`, en la raíz).
 - Permitir que otra persona actualice el proyecto.
 - Evitar depender de la memoria del autor.
 
@@ -746,7 +746,7 @@ Registrar cada cambio relevante:
 - **El mapeo** = contrato entre archivos y modelo.
 - **Los catálogos** = normalización.
 - **Power BI** lee solo `01-Crudos` y `02-Externos`.
-- **La documentación** es para humanos y para la sustentación.
+- **La documentación** es para humanos y es la base del libro del proyecto.
 - **La escalabilidad** se logra agregando carpetas, archivos y filas al mapeo, no rehaciendo el modelo.
 
 Con esta estructura, el proyecto puede crecer a 2026, 2027 o más disciplinas sin romper el dashboard, siempre que se mantengan la convención de nombres, el mapeo y los catálogos.
